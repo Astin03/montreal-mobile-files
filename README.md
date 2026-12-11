@@ -4,7 +4,7 @@ Files for the Montreal RP Android launcher (SA-MP 0.3.7 client on GTA SA 2.10, 6
 
 ## Latest release
 
-- `MontrealRP-1.3.2.apk`: the launcher and game client.
+- `MontrealRP-1.3.3.apk`: the launcher and game client.
 - `montreal-cache.zip`: game data with every texture format (DXT, ETC and PVR), about 716 MB, so the game can use the one each phone's GPU needs. The launcher downloads it by itself and extracts it to `Android/data/com.montrealrp/files/`.
 
 Developed by astin.ph
