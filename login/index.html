@@ -210,6 +210,21 @@ button, input { font-family: inherit; }
 .primary.busy .spin { display: block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+.actions { display: flex; gap: 10px; }
+.actions .primary { flex: 1; min-width: 0; }
+.quitbtn {
+    flex: none; width: 118px; height: 50px; border-radius: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    color: var(--muted); font-size: 13px; font-weight: 800; letter-spacing: 0.16em;
+    background: var(--input); border: 1px solid var(--border);
+    transition: color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.quitbtn:hover { color: var(--danger); border-color: rgba(255, 77, 125, 0.6); }
+.quitbtn.warn {
+    color: #fff; border-color: var(--danger); background: rgba(255, 77, 125, 0.22);
+    box-shadow: 0 0 18px rgba(255, 77, 125, 0.35);
+}
+.quitbtn:disabled { opacity: 0.55; cursor: default; }
 .links { display: flex; align-items: center; justify-content: center; margin-top: 14px; }
 .links button {
     padding: 6px 6px; border: 0; background: transparent; cursor: pointer;
@@ -258,7 +273,8 @@ button, input { font-family: inherit; }
     .flabel { margin-bottom: 5px; }
     .inputwrap { height: 42px; }
     .meter { margin-bottom: 9px; }
-    .primary { height: 44px; }
+    .primary, .quitbtn { height: 44px; }
+    .quitbtn { width: 104px; }
     .links { margin-top: 8px; }
     .credit { margin-top: 4px; }
 }
@@ -338,13 +354,14 @@ button, input { font-family: inherit; }
                             <span id="errorText"></span>
                         </div>
 
-                        <button class="primary" id="submit" type="submit"><span class="label" id="submitLabel">LOG IN</span><span class="spin"></span></button>
+                        <div class="actions">
+                            <button class="primary" id="submit" type="submit"><span class="label" id="submitLabel">LOG IN</span><span class="spin"></span></button>
+                            <button class="quitbtn" id="quit" type="button" aria-label="Quit the game"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg><span id="quitLabel">QUIT</span></button>
+                        </div>
                     </form>
 
                     <div class="links">
                         <button type="button" id="classic">Use classic login</button>
-                        <span class="sep"></span>
-                        <button type="button" id="quit">Quit</button>
                     </div>
                 </div>
 
@@ -391,7 +408,7 @@ button, input { font-family: inherit; }
     // ---- page
     function $(id) { return document.getElementById(id); }
     var card = $("card"), form = $("form"), pass = $("pass"), pass2 = $("pass2");
-    var submit = $("submit"), classic = $("classic"), quit = $("quit");
+    var submit = $("submit"), classic = $("classic"), quit = $("quit"), quitLabel = $("quitLabel");
     var MAX = 128;
     var mode = "login", busy = false, busyTimer = 0, quitTimer = 0;
 
@@ -539,10 +556,10 @@ button, input { font-family: inherit; }
     quit.addEventListener("click", function () {
         if (!quit.classList.contains("warn")) {
             quit.classList.add("warn");
-            quit.textContent = "Click again to quit";
+            quitLabel.textContent = "SURE?";
             quitTimer = setTimeout(function () {
                 quit.classList.remove("warn");
-                quit.textContent = "Quit";
+                quitLabel.textContent = "QUIT";
             }, 3000);
             return;
         }
