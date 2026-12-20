@@ -1,10 +1,10 @@
 {
   "android": {
-    "versionCode": 21,
-    "versionName": "1.4.7",
-    "url": "https://github.com/Astin03/montreal-mobile-files/releases/download/v1/MontrealRP-1.4.7.apk",
-    "size": 59942302,
-    "sha256": "2d77b9315d5b8969b5ba4461ce37f888b71d5469700eee039b64cb8e997fa08e"
+    "versionCode": 22,
+    "versionName": "1.4.8",
+    "url": "https://github.com/Astin03/montreal-mobile-files/releases/download/v1/MontrealRP-1.4.8.apk",
+    "size": 59942305,
+    "sha256": "1258ec7ed2ec75280ea30aff9558d8a60d3046cb480ae54b6c67b0bbab275276"
   },
   "pc": {
     "version": "1.0.5",
