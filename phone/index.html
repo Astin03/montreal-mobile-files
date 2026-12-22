@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Montréal • Phone</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font:2.05vh Arial,sans-serif;font-size:min(2.05vh,16px);color:white}
+body{margin:0;height:100vh;display:flex;align-items:center;justify-content:flex-end;padding-right:4vw;background:linear-gradient(90deg,transparent 40%,#02081f4d);user-select:none}
+button,input,textarea{font:inherit;color:inherit;border:0;outline-offset:.2rem}
+button{background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.94)}
+svg{width:1.4em;height:1.4em;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#phone{height:46rem;width:23.2rem;position:relative;background:#070810;border:.42rem solid #090a10;box-shadow:0 0 0 .13rem #9b9ca6,0 0 0 .26rem #21212b,0 1rem 4rem #0008;border-radius:3.3rem;overflow:hidden;display:flex;flex-direction:column}
+#wall{position:absolute;inset:0;width:100%;height:100%;stroke:none;pointer-events:none}
+header,footer{position:relative;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+header{padding:.65rem 1.5rem 0;height:3rem;font-size:.88rem;font-weight:700}
+header:before{content:"";position:absolute;left:50%;transform:translateX(-50%);width:4.9rem;height:1.6rem;border-radius:2rem;background:radial-gradient(circle at 84% 50%,#202f45 4%,#10131b 6%,#030408 8%)}
+#sim{position:absolute;left:4.25rem}#power{display:flex;align-items:center;gap:.35rem;font-variant-numeric:tabular-nums}
+#power i{display:block;width:1.55rem;height:.79rem;border:.1rem solid #fffc;border-radius:.23rem;padding:.08rem}
+#power b{display:block;width:100%;height:100%;border-radius:.1rem;background:#b3ffd4}
+#close{display:flex;align-items:center;justify-content:center;width:2.5rem;height:2.5rem;border-radius:50%;background:#ffffff21}
+main{position:relative;min-height:0;flex:1;display:flex;flex-direction:column;padding:0 1.15rem}
+#hero{text-align:center;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:1.55rem;text-shadow:0 .15rem 1rem #180d4766}
+#hero small{font-size:.9rem;letter-spacing:.22rem;font-weight:bold}
+#clock{font-size:5rem;letter-spacing:-.32rem;line-height:1.09;font-weight:600;font-variant-numeric:tabular-nums}
+#number{font-size:1.05rem;letter-spacing:.05rem;margin-top:.4rem}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.15rem .15rem}
+.app{display:flex;flex-direction:column;align-items:center;gap:.43rem;font-size:.84rem;line-height:1.15;text-shadow:0 .06rem .35rem #10072d}
+.app span{display:grid;place-items:center;height:3.9rem;width:3.9rem;border-radius:1.07rem;background:linear-gradient(150deg,var(--a),var(--b));box-shadow:inset 0 .1rem .11rem #ffffff60,0 .28rem .75rem #06062338}
+.app svg{width:2.17rem;height:2.17rem}
+#dock{background:#f5ecff24;border:1px solid #fff3;border-radius:1.85rem;padding:.85rem .25rem;margin-top:1.35rem}
+footer{justify-content:center;height:2.45rem}
+#home{width:12rem;height:100%;display:grid;place-items:center}
+#home:after{content:"";width:7.4rem;height:.29rem;background:white;border-radius:1rem}
+#phone.inside{background:#101426}
+.inside #wall{display:none}
+nav{display:flex;align-items:center;gap:.7rem;margin:.85rem 0 1rem;flex-shrink:0}
+nav button{background:#ffffff14;display:grid;place-items:center;border-radius:50%;width:2.65rem;height:2.65rem}
+h1{font-size:1.65rem;margin:0;letter-spacing:-.04rem}
+section{overflow:auto;flex:1;min-height:0;padding:.2rem .2rem .55rem;scrollbar-width:thin;overscroll-behavior:contain}
+section::-webkit-scrollbar{width:0}
+section p{line-height:1.45;color:#c6cde6;margin:.4rem 0 1rem}
+input,textarea,.row,article{display:block;width:100%;background:#1f263d;border-radius:1.12rem;padding:1rem;margin:.65rem 0;text-align:left;user-select:text}
+input,textarea{border:.09rem solid #ffffff24;resize:none;outline-color:#7ed9ff;font-size:1.08em}
+textarea{height:5.8rem}
+::placeholder{color:#aab2ce}
+.row{display:flex;gap:.8rem;align-items:center;font-weight:600;user-select:none}
+.row svg{color:#8ddbff}
+.row b{margin-left:auto;font-size:1.3em}
+.primary{background:#76e3ff;color:#092443;padding:.82rem 1rem;font-weight:700;border-radius:1rem;width:100%}
+.primary:disabled{opacity:.6}
+form{margin-bottom:1rem}
+#feed{padding-top:.3rem}
+article{overflow-wrap:anywhere;line-height:1.45}
+article div{color:#8fdcff;font-weight:bold;margin-bottom:.35rem}
+article time{float:right;color:#b3bdd5;font-size:.87em;font-weight:normal}
+#notice{position:absolute;bottom:2.6rem;left:1rem;right:1rem;z-index:2;background:#fafaff;color:#1a2435;padding:.8rem 1rem;border-radius:1rem;text-align:center;box-shadow:0 .2rem 1rem #03061177;font-weight:600}
+[hidden]{display:none!important}
+@media(max-height:560px){
+ #phone{width:31rem}#sim{left:5.3rem}header{font-size:1.19rem;height:3.7rem}#hero{padding-top:.65rem}
+ #hero small{font-size:1.12rem}#number{font-size:1.35rem}#clock{font-size:4.55rem}
+ .app{font-size:1.25rem}.app span{width:4.65rem;height:4.65rem;border-radius:1.3rem}.app svg{width:2.7rem;height:2.7rem}
+ #dock{margin-top:1rem}section,#notice{font-size:1.47rem}h1{font-size:2.15rem}nav button,#close{width:3.4rem;height:3.4rem}
+}
+@media(max-aspect-ratio:1/2){#sim{display:none}}
+@media(orientation:portrait){body{justify-content:center;padding:0}#phone{max-width:96vw}}
+</style>
+</head>
+<body>
+<div id="phone">
+<svg id="wall" viewBox="0 0 320 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#161c50"/><stop offset=".25" stop-color="#6754b3"/><stop offset=".44" stop-color="#f07b8a"/><stop offset=".53" stop-color="#ffbd82"/><stop offset=".55" stop-color="#4b407f"/><stop offset="1" stop-color="#0d122c"/></linearGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff2bf"/><stop offset="1" stop-color="#ffa97e"/></linearGradient>
+ <pattern id="windows" width="12" height="18" patternUnits="userSpaceOnUse"><rect width="3" height="5" fill="#feb792" opacity=".6"/><rect x="6" y="9" width="3" height="5" fill="#b1a8fc" opacity=".45"/></pattern>
+ <path id="city" d="M0 303V250H21V273H39V229H43V219H57V229H62V297H77V280H98V260H122V290H130V276H143V281H160V315H172V264H187V248H193V220H197V248H203V264H210V300H222V238H236V231H250V291H261V264H270V209H276V200H278V209H294V277H309V264H320V342H0Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0H320V620H0Z"/>
+<circle cx="154" cy="263" r="60" fill="url(#sun)"/>
+<path fill="#995b97" d="M0 226Q100 247 165 300Q237 247 320 243V343H0Z"/>
+<path fill="#694b91" d="M0 270L51 252 118 275 169 316 259 272 320 269V340H0Z"/>
+<use href="#city" fill="#343261"/><use href="#city" fill="url(#windows)"/>
+<path fill="#242246" d="M0 281H24V302H75V310H93V294H109V320H150V312H184V322H250V305H290V291H320V344H0Z"/>
+<path fill="#fbb18e" opacity=".6" d="M0 344H320V346H0ZM80 354H207V356H80ZM117 366H162V368H117ZM58 386H143V388H58ZM195 375H278V377H195Z"/>
+<path d="M25 88h5m-2.5-2.5v5M265 133h5m-2.5-2.5v5M68 175h4m-2-2v4M211 54h3" stroke="#fff" opacity=".65"/>
+</svg>
+<header><button id="close" aria-label="Close phone"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></button><div id="power"><span id="sim"></span><span id="battery"></span><i><b id="level"></b></i></div></header>
+<main id="screen"></main>
+<footer><button id="home" aria-label="Home or close phone"></button></footer>
+<div id="notice" role="status" hidden></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),screenEl=$('screen'),session=location.hash.slice(1);
+const mobile=window.Cef,pc=window.cef;
+const apps={
+ tweet:['Tweeter','#5cd8ff','#1776ea','M21 4L3 11l7 3 3 7 8-17zM10 14L21 4'],
+ garage:['Vehicles','#a582ff','#5941d1','M4 10l2-5h12l2 5M3 17v2M21 17v2M3 10h18v7H3zM6 13h2M16 13h2'],
+ gps:['GPS','#4ad8aa','#00827d','M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0M15 10a3 3 0 11-6 0 3 3 0 016 0'],
+ gcash:['GCash','#589eff','#1341c6','M20 7H4a2 2 0 010-4h13v4M2 5v14a2 2 0 002 2h16V7M22 12h-6v4h6z'],
+ music:['Music','#ff7d99','#e72353','M9 17V6l11-3v12M9 17a3 3 0 11-6 0 3 3 0 016 0M20 15a3 3 0 11-6 0 3 3 0 016 0M9 10l11-3'],
+ ads:['Ads','#ffbf50','#f76c20','M3 9h5l12-5v16L8 15H3zM7 15l2 6h3l-2-5M8 9v6'],
+ buyload:['Load','#57d4ec','#126d9d','M4 4h16v16H4zM8 12h8M12 8v8'],
+ info:['My SIM','#91a3be','#475670','M6 3h8l5 5v13H5V3zM9 11h6v6H9zM12 11v6'],
+ call:['Phone','#5be994','#10a763','M5 3h4l1 5-2 2q2 4 6 6l2-2 5 1v4q0 2-3 2C10 20 4 14 3 6q0-3 2-3'],
+ sms:['Messages','#61daff','#1679de','M21 11a9 8 0 01-12 8l-6 2 2-5A9 8 0 1121 11M8 10h8M8 14h5'],
+ selfie:['Camera','#9ba4bf','#393f59','M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 11-8 0 4 4 0 018 0'],
+ findcar:['Find car','#ff9479','#e64261','M12 2v4M12 18v4M2 12h4M18 12h4M20 12a8 8 0 11-16 0 8 8 0 0116 0M14 12a2 2 0 11-4 0 2 2 0 014 0']
+};
+let current='',state=[],posts=[],toastTimer,clockStart=0,minutes=0;
+function icon(path){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'}
+function send(action,body=''){
+ const data=session+'|'+action+'|'+body;
+ if(mobile)mobile.sendEvent('mfp:action',data);
+ else if(pc)pc.emit('mfp:action',data);
+ else if(action==='close')$('phone').hidden=true;
+ else notify('Open the phone in game to use this app.');
+}
+function notify(message){
+ clearTimeout(toastTimer);$('notice').textContent=message;$('notice').hidden=false;
+ toastTimer=setTimeout(()=>$('notice').hidden=true,2700);
+}
+function updateClock(){
+ if(!$('clock'))return;
+ const value=minutes+Math.floor((Date.now()-clockStart)/60000);
+ $('clock').textContent=clockStart?String(Math.floor(value/60)%24).padStart(2,'0')+':'+String(value%60).padStart(2,'0'):'--:--';
+ $('number').textContent=state[2]>0?'+63 '+state[2]:'Montreal RP';
+}
+function tile(key){
+ const [name,a,b,path]=apps[key];
+ return '<button class="app" data-go="'+key+'"><span style="--a:'+a+';--b:'+b+'">'+icon(path)+'</span>'+name+'</button>';
+}
+function home(){
+ current='';$('phone').classList.remove('inside');$('notice').hidden=true;
+ const keys=Object.keys(apps);
+ screenEl.innerHTML='<div id="hero"><small>MONTRÉAL</small><div id="clock"></div><div id="number"></div></div><div class="grid">'+keys.slice(0,8).map(tile).join('')+'</div><div class="grid" id="dock">'+keys.slice(8).map(tile).join('')+'</div>';
+ updateClock();
+}
+function row(key,label,symbol){return '<button class="row" data-go="'+key+'">'+icon(apps[symbol][3])+label+'<b>›</b></button>'}
+function show(key){
+ if(key==='home')return home();
+ if(!['tweet','garage','call','sms','info'].includes(key))return send(key);
+ current=key;$('phone').classList.add('inside');$('notice').hidden=true;
+ let content='';
+ if(key==='garage')content='<p>Manage your vehicles in Montréal.</p>'+row('vst','Vehicle storage · VST','garage')+row('findcar','Locate a vehicle','findcar');
+ if(key==='info')content='<div id="profile"></div>'+row('buyload','Buy load','buyload');
+ if(key==='tweet')content='<form><textarea id="msg" maxlength="110" required placeholder="What’s happening in the city?" aria-label="New post"></textarea><button class="primary">Post to Tweeter · $60</button></form><div id="feed"></div>';
+ if(key==='sms'||key==='call'){
+  const call=key==='call';
+  content='<form><input id="tel" inputmode="numeric" type="tel" maxlength="9" pattern="[0-9]{1,9}" placeholder="Number without +63" required aria-label="Phone number">'+(call?'':'<textarea id="msg" maxlength="110" required placeholder="Message" aria-label="Message"></textarea>')+'<button class="primary">'+(call?'Call':'Send SMS')+'</button></form>';
+  if(call)content+=row('answer','Answer','call')+row('hangup','Hang up','call');
+ }
+ screenEl.innerHTML='<nav><button data-go="home" aria-label="Back">'+icon('M15 5l-7 7 7 7')+'</button><h1>'+apps[key][0]+'</h1></nav><section>'+content+'</section>';
+ if(key==='info'){profile();send('info')}
+ if(key==='tweet')feed();
+}
+function profile(){
+ if(!$('profile'))return;
+ $('profile').textContent='';
+ [state[5]||'Montréal',state[2]>0?'+63 '+state[2]:'No number',($('sim').textContent||'No SIM')+' · '+(state[6]||0)+' MB · '+(state[7]||0)+' SMS'].forEach(s=>{
+  const p=document.createElement('p');p.textContent=s;$('profile').appendChild(p);
+ });
+}
+function feed(){
+ if(!$('feed'))return;
+ $('feed').textContent=posts.length?'':'No posts yet. Be the first to share a city update.';
+ posts.forEach(post=>{
+  const card=document.createElement('article'),name=document.createElement('div'),time=document.createElement('time');
+  time.textContent=post[1];name.textContent=post[2];name.appendChild(time);
+  card.appendChild(name);card.appendChild(document.createTextNode(post[3]));$('feed').appendChild(card);
+ });
+}
+window.phoneData=function(text){
+ const parts=String(text).split('|');
+ if(parts[0]==='status'){
+  state=parts;const t=state[1].split(':');minutes=+t[0]*60+(+t[1]);clockStart=Date.now();
+  $('sim').textContent=['','Smart','Globe','Dito'][state[4]]||'';
+  $('battery').textContent=state[3]+'%';$('level').style.width=state[3]+'%';updateClock();profile();
+ }else if(parts[0]==='post'){posts.unshift(parts);posts.length=Math.min(posts.length,12);feed()}
+ else if(parts[0]==='sent'||parts[0]==='error'){
+  if(parts[0]==='sent'&&current==='tweet')$('msg').value='';
+  notify(parts[1]);
+ }
+};
+screenEl.addEventListener('click',e=>{const button=e.target.closest('[data-go]');if(button)show(button.dataset.go)});
+screenEl.addEventListener('submit',e=>{
+ e.preventDefault();
+ const msg=$('msg')?$('msg').value.trim():'',tel=$('tel')?$('tel').value.trim():'';
+ if($('msg')&&!msg)return notify('Enter a message.');
+ if(/[^ -~]/.test(msg))return notify('Use plain text without emoji.');
+ send(current,[tel,msg].filter(Boolean).join(' '));
+});
+function back(){if(current)home();else send('close')}
+$('close').onclick=()=>send('close');$('home').onclick=back;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')back()});
+home();setInterval(updateClock,10000);
+if(mobile)mobile.registerEventCallback('mfp:data','phoneData');
+else if(pc)pc.on('mfp:data',window.phoneData);
+if(mobile||pc)send('ready');
+else window.phoneData('status|18:40|912345678|86|1|Montreal RP|500|20');
+</script>
+</body>
+</html>
