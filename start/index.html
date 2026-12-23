@@ -3,15 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-yJ+OJmsHW3dbl+JP/RJyTSgiAfFl3bAqibHSAH1CyNE='; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-qkSMGiuDLNuZGiYw7Bpo8sDdY/U0oqCf38nwFnTn+v8='; img-src data:; connect-src 'self'; frame-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Montreal Global City</title>
 <!--
     Montreal Global City loading screen and login page in one (Montreal Files).
     The gamemode (include/montreal_files/mf_login.pwn) opens it for players who have Montreal Files: PC (samp-cef) or the
     Montreal RP app. With #load at the end of the address it starts as the loading screen and dissolves into the login;
-    without it, it is only the login page. The loading music is not here: the game plays it, as before.
+    without it, it is only the login page. The loading music is not here: the game plays it, as before. Behind the loading
+    screen runs a YouTube video without sound (VIDEO in the script); the drawn city is there until it moves, and stays when
+    YouTube does not answer.
     Page to server: mfl:ready, mfl:login (password as hex), mfl:register (hex.hex), mfl:classic, mfl:quit.
     Server to page: mfl:load with {"p":percent,"ms":time left,"name":"...","on":players},
+                    mfl:who with {"k":"p","a":[name, id, name, ...]} the players, may come in parts (the staff is in the script),
                     mfl:show with {"mode":"login|register","name":"...","last":"...","error":"..."}, mfl:bye (fade away).
     Preview in a normal browser: index.html#demo-load, index.html#demo or index.html#demo-register
     After changing the script run  node seal-phone.cjs  (one folder up): it puts the script's hash in the policy line.
@@ -288,59 +292,80 @@ button, input { font-family: inherit; }
 }
 #load[hidden] { display: none; }
 #load.out { opacity: 0; }
-#title, #floor, #foot { transition: opacity 0.22s linear; }
-#load.quiet #title, #load.quiet #floor, #load.quiet #foot { opacity: 0; }
+#panel, #staff, #players, #foot { transition: opacity 0.22s linear; }
+#load.quiet #panel, #load.quiet #staff, #load.quiet #players, #load.quiet #foot { opacity: 0; }
 #load canvas { position: absolute; left: 0; top: 0; display: block; }
 body.covered .backdrop, body.covered .grid, body.covered .stage { display: none; }
 body { transition: opacity 0.38s ease-in; }
 body.bye { opacity: 0; }
 
-#title { position: absolute; left: 0; right: 0; text-align: center; }
-#mark { display: block; margin: 0 auto; animation: strike 1.5s linear both; }
-@keyframes strike {
-    0%, 9% { opacity: 0; } 10%, 14% { opacity: 0.85; } 15%, 24% { opacity: 0.1; } 25%, 30% { opacity: 0.7; } 31%, 41% { opacity: 0.18; }
-    42%, 55% { opacity: 1; } 56%, 60% { opacity: 0.45; } 61%, 78% { opacity: 1; } 79%, 82% { opacity: 0.7; } 83%, 100% { opacity: 1; }
-}
-#title #sign { position: static; }
-#under {
-    margin-top: 1.05em; font-weight: 700; letter-spacing: 0.62em; text-indent: 0.62em; color: #e9e4ff;
-    text-shadow: 0 0 0.5em rgba(140, 70, 255, 0.95), 0 0 1.4em rgba(240, 40, 255, 0.6);
+/* the video fills the screen; its black bars and YouTube's own texts are outside */
+#film { position: absolute; left: 50%; top: 50%; opacity: 0; transition: opacity 0.9s linear; pointer-events: none; }
+#film.on { opacity: 1; }
+#film iframe { width: 100%; height: 100%; border: 0; display: block; }
+/* own layers: without them the browser of the PC client (CEF 89) forgets to paint what lies over the video */
+#veil, #panel, #staff, #players, #foot { will-change: transform; }
+#veil {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    background:
+        radial-gradient(ellipse at 50% 45%, rgba(20, 5, 40, 0.3) 0%, rgba(12, 3, 26, 0.72) 100%),
+        linear-gradient(180deg, rgba(80, 18, 96, 0.4), rgba(46, 10, 74, 0.34) 45%, rgba(8, 3, 18, 0.86));
 }
 
-#floor {
-    position: absolute; left: 50%; width: 46em; max-width: 78%; padding: 1.1em 1.6em 1em; box-sizing: content-box;
-    transform: translateX(-50%);
-}
-#hello { min-height: 1.3em; font-size: 1.42em; font-weight: 700; line-height: 1.3; text-align: center; opacity: 0; transition: opacity 0.6s; }
+#panel { position: absolute; left: 0; right: 0; top: 0; bottom: 0; text-align: center; }
+#middle { position: absolute; left: 50%; top: 45%; width: 44em; max-width: 48%; transform: translate(-50%, -50%); }
+#mark { display: block; margin: 0 auto 0.6em; height: 7.4em; }
+#city, #rp { font-family: "Segoe UI Black", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-weight: 900; font-style: italic; line-height: 1; white-space: nowrap; }
+#city { font-size: 5em; letter-spacing: 0.01em; text-shadow: 0 0.04em 0.3em rgba(0, 0, 0, 0.45); }
+#rp { margin-top: 0.12em; font-size: 2.15em; letter-spacing: 0.08em; text-indent: 0.08em; }
+#city i, #rp i { font-style: inherit; color: #ff5cf4; text-shadow: 0 0 0.35em rgba(246, 48, 255, 0.55); }
+#about { margin: 1.1em auto 0; max-width: 33em; font-size: 0.98em; line-height: 1.5; color: #e4dcf5; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+#hello { min-height: 1.4em; margin-top: 0.9em; font-size: 1.12em; font-weight: 600; opacity: 0; transition: opacity 0.6s; }
 #hello.on { opacity: 1; }
-#hello b { color: var(--cyan); font-weight: 800; }
-#floor .row { display: flex; align-items: baseline; justify-content: space-between; margin: 0.65em 0 0.5em; color: #cfc9ee; }
-#pct { min-width: 3em; text-align: right; font-size: 1.12em; font-weight: 800; color: #fff; }
-#track { position: relative; height: 0.5em; border-radius: 1em; background: rgba(140, 120, 230, 0.2); box-shadow: inset 0 0 0 1px rgba(170, 150, 255, 0.24); }
-#fill {
-    position: absolute; left: 0; top: 0; bottom: 0; width: 0; min-width: 0.5em; border-radius: 1em;
-    background: linear-gradient(90deg, var(--cyan), var(--purple) 55%, var(--magenta)) 0 0 no-repeat;
-    box-shadow: 0 0 0.9em rgba(140, 70, 255, 0.85);
-}
-#fill::after {
-    content: ""; position: absolute; right: -0.55em; top: 50%; width: 1.35em; height: 1.35em; margin-top: -0.675em; border-radius: 50%;
-    background: radial-gradient(circle, #fff 0%, rgba(255, 235, 255, 0.95) 16%, rgba(255, 130, 255, 0.5) 38%, rgba(240, 40, 255, 0) 70%);
-}
-#track em { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(6, 5, 16, 0.7); }
-#tip { display: flex; align-items: center; justify-content: center; min-height: 1.6em; margin-top: 1em; color: #d9d4f2; line-height: 1.35; transition: opacity 0.25s; }
-#tip.off { opacity: 0; }
-#tip b { flex: none; margin-right: 0.75em; padding: 0.12em 0.6em; border-radius: 0.5em; font-size: 0.76em; letter-spacing: 0.14em; color: var(--cyan); border: 1px solid rgba(40, 232, 255, 0.5); background: rgba(40, 232, 255, 0.1); }
+#hello b { color: #ff8cf7; font-weight: 800; }
+#links { display: flex; justify-content: center; margin-top: 1.1em; }
+#links span { display: flex; align-items: center; justify-content: center; width: 2.9em; height: 2.9em; margin: 0 0.4em; border-radius: 0.45em; color: #f4eaff; background: rgba(26, 8, 44, 0.72); border: 1px solid rgba(255, 110, 245, 0.34); }
+#links span.on { color: #fff; background: #d63be0; border-color: #ff9cf8; box-shadow: 0 0 1.2em rgba(246, 48, 255, 0.6); }
+#links svg { width: 1.35em; height: 1.35em; display: block; }
 
-#foot { position: absolute; left: 3.2%; right: 3.2%; bottom: 1.5em; font-size: 0.8em; color: #b1abd2; }
+/* the two lists */
+.who { position: absolute; top: 25%; width: 21em; max-width: 24%; }
+#staff { left: 3%; }
+#players { right: 3%; }
+.who h2 { margin: 0 0 0.55em; font-size: 1.12em; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+.who div { display: flex; align-items: center; height: 2.15em; margin-bottom: 0.28em; padding: 0 0.75em 0 0.5em; background: linear-gradient(90deg, rgba(24, 7, 42, 0.86), rgba(66, 16, 84, 0.66)); border-left: 2px solid #f048f0; }
+.who img { flex: none; width: 1.35em; height: 1.35em; margin-right: 0.6em; object-fit: contain; }
+.who span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92em; font-weight: 600; color: #f4eeff; }
+.who em { flex: none; margin-left: 0.8em; font-style: normal; font-size: 0.84em; font-weight: 700; color: #ff7df8; white-space: nowrap; }
+.who.turn div { animation: come 0.35s ease-out both; }
+@keyframes come { from { opacity: 0; } to { opacity: 1; } }
+
+/* the bar */
+#floor { position: absolute; left: 50%; bottom: 3.4em; width: 38em; max-width: 46%; transform: translateX(-50%); }
+#pct { font-size: 1.02em; font-weight: 700; color: #fff; }
+#track { height: 0.36em; margin: 0.5em 0 0.65em; border-radius: 1em; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+#fill { display: block; width: 100%; height: 100%; border-radius: 1em; background: linear-gradient(90deg, #b45cff, #ff5cf4 70%, #ffd0fb); transform-origin: 0 0; transform: scaleX(0); }
+#stat { font-size: 0.86em; color: #cfc3e6; }
+#tip { min-height: 1.5em; margin-top: 0.55em; font-size: 0.92em; line-height: 1.45; color: #efe8fb; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); transition: opacity 0.25s; }
+#tip.off { opacity: 0; }
+#tip b { margin-right: 0.5em; color: #ff8cf7; letter-spacing: 0.08em; }
+
+#foot { position: absolute; left: 3%; right: 3%; bottom: 1.1em; font-size: 0.8em; color: #bdb0d6; }
 #foot > span { position: absolute; bottom: 0; white-space: nowrap; }
 #radio { left: 0; }
 #madeby { left: 0; right: 0; text-align: center; }
-#madeby b { color: var(--cyan); }
+#madeby b { color: #ff8cf7; }
 #online { right: 0; }
-#online::before { content: ""; display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.55em; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0.7em var(--ok); }
+#online::before { content: ""; display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.55em; border-radius: 50%; background: var(--ok); }
 #online:empty { display: none; }
 #bars { display: inline-block; height: 1em; margin-right: 0.7em; vertical-align: -0.08em; white-space: nowrap; }
-#bars i { display: inline-block; width: 0.2em; height: 1em; margin-right: 0.13em; background: linear-gradient(to top, var(--magenta), var(--cyan)); transform-origin: 0 100%; transform: scaleY(0.3); }
+#bars i { display: inline-block; width: 0.2em; height: 1em; margin-right: 0.13em; background: #ff5cf4; transform-origin: 0 100%; transform: scaleY(0.3); }
+/* phones */
+#load.small #about { display: none; }
+#load.small #mark { height: 5em; }
+#load.small .who { top: 17%; }
+#load.small #middle { top: 40%; }
+#load.small #floor { bottom: 2.5em; }
 </style>
 </head>
 <body>
@@ -348,16 +373,30 @@ body.bye { opacity: 0; }
     <canvas id="sky"></canvas>
     <canvas id="sun"></canvas>
     <canvas id="road"></canvas>
-    <div id="title">
-        <img id="mark" alt="">
-        <canvas id="sign"></canvas>
-        <div id="under">GLOBAL CITY ROLEPLAY</div>
-    </div>
-    <div id="floor">
-        <div id="hello"></div>
-        <div class="row"><span id="stat">Linking Montreal gateway</span><span id="pct">0%</span></div>
-        <div id="track"><i id="fill"></i><em style="left:30%"></em><em style="left:60%"></em><em style="left:85%"></em></div>
-        <div id="tip" class="off"><b>TIP</b><span id="tipText"></span></div>
+    <div id="film"></div>
+    <div id="veil"></div>
+    <div id="staff" class="who" hidden></div>
+    <div id="players" class="who" hidden></div>
+    <div id="panel">
+        <div id="middle">
+            <img id="mark" alt="">
+            <div id="city">MONT<i>REAL</i></div>
+            <div id="rp">ROLE<i>PLAY</i></div>
+            <div id="about">Montreal Global City Roleplay: jobs, businesses, factions, gangs and a whole city that is waiting for your story.</div>
+            <div id="hello"></div>
+            <div id="links">
+                <span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.3 5.3A17 17 0 0 0 15 4l-.5 1.1a15 15 0 0 0-5 0L9 4a17 17 0 0 0-4.300 1.300C2 9.300 1.300 13.200 1.600 17a17 17 0 0 0 5.200 2.600l1.100-1.800-1.700-.8.400-.3a12 12 0 0 0 10.800 0l.4.3-1.700.8 1.100 1.800a17 17 0 0 0 5.200-2.600c.4-4.400-.8-8.200-3.100-11.700zM8.700 14.700c-1 0-1.800-.9-1.800-2s.8-2 1.800-2 1.800.9 1.800 2-.8 2-1.800 2zm6.600 0c-1 0-1.800-.9-1.800-2s.8-2 1.800-2 1.800.9 1.800 2-.8 2-1.800 2z"/></svg></span>
+                <span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.500 22v-8.500h2.900l.4-3.400h-3.300V8c0-1 .3-1.600 1.700-1.600H17V3.300C16.700 3.200 15.700 3.100 14.600 3.100c-2.500 0-4.200 1.500-4.200 4.300v2.700H7.500v3.400h2.900V22z"/></svg></span>
+                <span class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.600 7.200a2.500 2.500 0 0 0-1.800-1.800C18.200 5 12 5 12 5s-6.200 0-7.800.4a2.500 2.500 0 0 0-1.800 1.800C2 8.800 2 12 2 12s0 3.200.4 4.800a2.500 2.500 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.500 2.500 0 0 0 1.800-1.800c.4-1.600.4-4.800.4-4.800s0-3.200-.4-4.800zM10 15V9l5.200 3z"/></svg></span>
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.500 2.600 3.700 5.600 3.700 9s-1.200 6.400-3.700 9c-2.500-2.600-3.700-5.600-3.700-9S9.500 5.600 12 3z"/></svg></span>
+            </div>
+        </div>
+        <div id="floor">
+            <span id="pct">0%</span>
+            <div id="track"><i id="fill"></i></div>
+            <div id="stat">Linking Montreal gateway</div>
+            <div id="tip" class="off"><b>TIP</b><span id="tipText"></span></div>
+        </div>
     </div>
     <div id="foot"><span id="radio"><span id="bars"><i></i><i></i><i></i><i></i></span>Montreal City Radio</span><span id="madeby">Developed by <b>astin.ph</b></span><span id="online"></span></div>
 </div>
@@ -1027,89 +1066,97 @@ body.bye { opacity: 0; }
         };
     })();
 
-    // ------------------------------------------------------------------ the neon sign: one letter lights up for every eighth of the loading
-    var Sign = (function () {
-        var LETTERS = 'MONTREAL', WIDE = { M: 0.86, O: 0.78, N: 0.74, T: 0.72, R: 0.72, E: 0.6, A: 0.82, L: 0.56 }, STRIKE = [1, 0.15, 0.7, 0.08, 1, 0.3, 0.9, 0.55, 1];
-        var c, g, k, h, m, t, off, on, step, pulse;
-
-        function path(q, ch, x, y, w) {
-            function l(p) { var i; q.moveTo(x + p[0] * w, y + p[1] * h); for (i = 2; i < p.length; i += 2) q.lineTo(x + p[i] * w, y + p[i + 1] * h); }
-            var r = h * 0.27;
-            if (ch === 'M') l([0, 1, 0, 0, 0.5, 0.6, 1, 0, 1, 1]);
-            else if (ch === 'N') l([0, 1, 0, 0, 1, 1, 1, 0]);
-            else if (ch === 'T') { l([0, 0, 1, 0]); l([0.5, 0, 0.5, 1]); }
-            else if (ch === 'E') { l([1, 0, 0, 0, 0, 1, 1, 1]); l([0, 0.5, 0.86, 0.5]); }
-            else if (ch === 'A') { l([0, 1, 0.5, 0, 1, 1]); l([0.19, 0.64, 0.81, 0.64]); }
-            else if (ch === 'L') l([0, 0, 0, 1, 1, 1]);
-            else if (ch === 'R') {
-                q.moveTo(x, y + h); q.lineTo(x, y); q.lineTo(x + w - r, y); q.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2); q.lineTo(x, y + 2 * r);
-                q.moveTo(x + w * 0.5, y + 2 * r); q.lineTo(x + w, y + h);
-            } else { // O
-                r = w * 0.42;
-                q.moveTo(x + r, y); q.lineTo(x + w - r, y); q.arcTo(x + w, y, x + w, y + r, r); q.lineTo(x + w, y + h - r); q.arcTo(x + w, y + h, x + w - r, y + h, r);
-                q.lineTo(x + r, y + h); q.arcTo(x, y + h, x, y + h - r, r); q.lineTo(x, y + r); q.arcTo(x, y, x + r, y, r); q.closePath();
+    // ------------------------------------------------------------------ the video behind the loading screen
+    // Without sound, because the game plays the loading music. It is seen only while it really moves: not before, not during
+    // an advertisement, and not when YouTube does not answer. The start is less than a minute, later ones can hang.
+    var Film = (function () {
+        var VIDEO = 'gUA7DiAv5Wk', FROM = 14, YT = 'https://www.youtube.com', frame = null, up = false, state = -1, time = 0, moved = 0, listen = 0;
+        function say(name, args) { if (frame) frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: name, args: args || [] }), YT); }
+        window.addEventListener('message', function (e) {
+            var d, i;
+            if (!frame || e.source !== frame.contentWindow || e.origin !== YT) return;
+            try { d = JSON.parse(e.data); } catch (x) { return; }
+            i = d.info;
+            if (d.event === 'onError') { film.stop(); return; }
+            if (!up) { up = true; clearInterval(listen); say('mute'); say('playVideo'); }
+            if (!i || typeof i !== 'object') return;
+            if (typeof i.playerState === 'number') state = i.playerState;
+            if (state === 0) { say('seekTo', [FROM, true]); say('playVideo'); }
+            if (typeof i.currentTime === 'number') {
+                if (state === 1 && i.currentTime !== time && time && ++moved === 3) $('film').className = 'on';
+                time = i.currentTime;
             }
-        }
-        // cyan, purple, magenta from left to right, like the logo
-        function color(at) {
-            var a = at < 0.5 ? [40, 232, 255] : [150, 92, 255], b = at < 0.5 ? [150, 92, 255] : [246, 48, 255], n = at < 0.5 ? at * 2 : at * 2 - 1;
-            return [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * n); }).join(',');
-        }
-        function sheet(w, hh) {
-            var e = document.createElement('canvas'), q;
-            e.width = Math.ceil(w * k); e.height = Math.ceil(hh * k);
-            q = e.getContext('2d'); q.setTransform(k, 0, 0, k, 0, 0); q.lineCap = q.lineJoin = 'round';
-            return q;
-        }
-        function paint() {
-            var i, al;
-            g.setTransform(1, 0, 0, 1, 0, 0);
-            g.clearRect(0, 0, c.width, c.height);
-            g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-            g.drawImage(off, 0, 0);
-            g.globalCompositeOperation = 'lighter'; // the light of two letters adds up
-            for (i = 0; i < 8; i++) {
-                if (step[i] < 0) continue;
-                al = STRIKE[Math.min(step[i], 8)];
-                g.globalAlpha = al; g.drawImage(on[i].canvas, Math.round(on[i].x * k), 0);
-                if (pulse > 0) { g.globalAlpha = pulse; g.drawImage(on[i].canvas, Math.round(on[i].x * k), 0); }
-            }
-        }
-        return {
-            // size: the height of a letter; returns the size of the sign without its glow
-            start: function (canvas, size, scale) {
-                var gap, x, i, w, q, total = 0;
-                c = canvas; g = c.getContext('2d'); h = size; k = scale; m = h * 0.5; gap = h * 0.33; t = h * 0.062;
-                for (i = 0; i < 8; i++) total += WIDE[LETTERS.charAt(i)] * h + (i ? gap : 0);
-                c.width = Math.ceil((total + 2 * m) * k); c.height = Math.ceil((h + 2 * m) * k);
-                c.style.width = total + 2 * m + 'px'; c.style.height = h + 2 * m + 'px'; c.style.margin = -m + 'px auto';
-                q = sheet(total + 2 * m, h + 2 * m); off = q.canvas; on = []; step = []; pulse = 0;
-                for (i = 0, x = m; i < 8; i++) {
-                    w = WIDE[LETTERS.charAt(i)] * h;
-                    q.strokeStyle = 'rgba(136,122,196,.3)'; q.lineWidth = t * 1.25; q.beginPath(); path(q, LETTERS.charAt(i), x, m, w); q.stroke(); // the tube without power
-                    q.strokeStyle = 'rgba(225,215,255,.2)'; q.lineWidth = t * 0.35; q.stroke();
-                    on[i] = sheet(w + 2 * m, h + 2 * m); on[i].x = x - m;
-                    (function (o, col) {
-                        o.beginPath(); path(o, LETTERS.charAt(i), m, m, w);
-                        o.shadowColor = 'rgba(' + col + ',.85)'; o.strokeStyle = 'rgba(' + col + ',.55)'; o.lineWidth = t * 1.5; o.shadowBlur = h * 0.36 * k; o.stroke();
-                        o.shadowColor = 'rgb(' + col + ')'; o.strokeStyle = 'rgb(' + col + ')'; o.lineWidth = t * 1.2; o.shadowBlur = h * 0.1 * k; o.stroke();
-                        o.shadowBlur = h * 0.03 * k; o.strokeStyle = '#fff'; o.lineWidth = t * 0.62; o.stroke();
-                    })(on[i], color(i / 7));
-                    step[i] = -1; x += w + gap;
-                }
-                paint();
-                return { w: total, h: h };
+        });
+        var film = {
+            start: function () {
+                var n = 0;
+                frame = document.createElement('iframe');
+                frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+                frame.setAttribute('allow', 'autoplay; encrypted-media');
+                frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                frame.title = 'Background video';
+                frame.onload = function () {
+                    clearInterval(listen);
+                    listen = setInterval(function () { // until it answers
+                        if (!frame || up || n++ > 80) return clearInterval(listen);
+                        frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'film', channel: 'widget' }), YT);
+                    }, 250);
+                };
+                frame.src = YT + '/embed/' + VIDEO + '?enablejsapi=1&autoplay=1&mute=1&controls=0&disablekb=1&fs=0&rel=0&iv_load_policy=3&playsinline=1&start=' + FROM + '&origin=' + encodeURIComponent(location.origin);
+                $('film').appendChild(frame);
             },
-            draw: function (p, calm) {
-                var i, change = false;
-                if (!c) return;
-                for (i = 0; i < 8; i++) if (p >= 6 + i * 13 && step[i] < 8) { step[i] = calm ? 8 : step[i] + 1; change = true; }
-                if (pulse > 0) { pulse = Math.max(0, pulse - 0.12); change = true; }
-                if (change) paint();
+            // the picture is 21:9 inside a 16:9 video: big enough that the black bars are outside
+            fit: function (W, H) {
+                var h = Math.max(H * 1.36, W * 9 / 16 * 1.02), e = $('film');
+                e.style.width = Math.ceil(h * 16 / 9) + 'px'; e.style.height = Math.ceil(h) + 'px';
+                e.style.marginLeft = -Math.ceil(h * 8 / 9) + 'px'; e.style.marginTop = -Math.ceil(h / 2) + 'px';
             },
-            flash: function () { var i; pulse = 0.75; for (i = 0; i < 8; i++) step[i] = Math.max(step[i], 6); if (c) paint(); },
-            stop: function () { if (c) c.width = 1; c = g = off = null; on = []; step = []; }
+            shows: function () { return moved >= 3; },
+            stop: function () { clearInterval(listen); if (frame) { $('film').className = ''; frame.src = 'about:blank'; frame.parentNode.removeChild(frame); } frame = null; moved = 0; }
         };
+        return film;
+    })();
+
+    // ------------------------------------------------------------------ the two lists: as many rows as there is place for, then the next ones
+    var Who = (function () {
+        // the Staff Team, from the top down: change it here (then node seal-phone.cjs). The staff the server sends is not shown.
+        var STAFF = [
+            ['Angela', 'Owner'], ['Shimano', 'Co-Owner'], ['Astin', 'Head Developer'], ['Chifu', 'Developer'],
+            ['Via', 'Admin'], ['Exorious', 'Admin'], ['Spongebob', 'Admin'], ['Faith', 'Admin'],
+            ['Lucaws', 'Admin'], ['Storm', 'Admin'], ['Ram', 'Admin'], ['Mika', 'Admin']
+        ];
+        var players = [], at = 0, staffAt = 0, rows = 8;
+        function fill(box, title, rowsOf, turn) {
+            box.innerHTML = '';
+            box.appendChild(document.createElement('h2')).textContent = title;
+            rowsOf.forEach(function (r) {
+                var e = box.appendChild(document.createElement('div'));
+                e.appendChild(document.createElement('img')).src = $('logo').src;
+                e.appendChild(document.createElement('span')).textContent = r[0];
+                e.appendChild(document.createElement('em')).textContent = r[1];
+            });
+            box.hidden = !rowsOf.length;
+            box.className = turn ? 'who turn' : 'who';
+        }
+        var who = {
+            rows: function (n) { rows = Math.max(3, n); at = staffAt = 0; who.draw(); },
+            add: function (text) {
+                var d, i;
+                try { d = JSON.parse(text); } catch (e) { return; }
+                if (!d || d.k !== 'p' || !(d.a instanceof Array)) return;
+                for (i = 0; i + 1 < d.a.length && players.length < 100; i += 2) players.push([String(d.a[i]), 'ID ' + d.a[i + 1]]);
+                who.draw();
+            },
+            draw: function () {
+                fill($('staff'), 'Staff Team', STAFF.slice(staffAt, staffAt + rows), false);
+                fill($('players'), 'Players', players.slice(at, at + rows), false);
+            },
+            next: function () {
+                if (STAFF.length > rows) { staffAt = staffAt + rows < STAFF.length ? staffAt + rows : 0; fill($('staff'), 'Staff Team', STAFF.slice(staffAt, staffAt + rows), true); }
+                if (players.length > rows) { at = at + rows < players.length ? at + rows : 0; fill($('players'), 'Players', players.slice(at, at + rows), true); }
+            }
+        };
+        return who;
     })();
 
     // ------------------------------------------------------------------ the loading screen
@@ -1127,23 +1174,15 @@ body.bye { opacity: 0; }
             '/help shows the commands, topic by topic.',
             'Never share your password. Admins will never ask for it.'
         ];
-        var box = $('load'), up = false, closing = false, p = 0, base = 0, baseTime = 0, length = 0, last = 0, lastMid = 0, step = 30, pace = 33, ticks = 0, tip = -1, tipTime = 0, statText = '', shown = -1, bars, calm = false, begun = 0, held = 0;
+        var box = $('load'), up = false, closing = false, p = 0, base = 0, baseTime = 0, length = 0, last = 0, lastMid = 0, step = 30, pace = 33, ticks = 0, tip = -1, tipTime = 0, statText = '', shown = -1, bars, calm = false, begun = 0, held = 0, dark = 0;
 
         function layout() {
-            var W = window.innerWidth || 1280, H = window.innerHeight || 720, small = H < 520, hz, t, em = Math.max(small ? 10.5 : 12, Math.min(27, H * 0.0157)), size;
+            var W = window.innerWidth || 1280, H = window.innerHeight || 720, small = H < 520, em = Math.max(small ? 10.5 : 12, Math.min(27, H * 0.0157));
             box.style.fontSize = em + 'px';
-            hz = City.start($('sky'), $('sun'), $('road'), W, H);
-            size = Math.min(H * (small ? 0.105 : 0.098), W * 0.06);
-            $('title').style.top = H * (small ? 0.02 : 0.028) + 'px';
-            $('mark').style.height = H * (0.215) + 'px';
-            Sign.start($('sign'), size, Math.min(window.devicePixelRatio || 1, 2));
-            $('under').style.fontSize = size * 0.2 + 'px';
-            $('under').style.marginTop = size * 0.42 + 'px';
-            $('sign').style.position = 'relative';
-            $('sign').style.top = size * 0.16 + 'px';
-            $('floor').style.top = hz + (H - hz) * (small ? 0.03 : 0.12) + 'px';
-            t = $('floor'); City.panel((W - t.offsetWidth) / 2 + 1.6 * em, t.offsetTop - hz + 0.9 * em, t.offsetWidth - 3.2 * em, t.offsetHeight - 1.6 * em);
-            $('fill').style.backgroundSize = $('track').offsetWidth + 'px 100%';
+            box.className = small ? 'small' : '';
+            if (!Film.shows()) City.start($('sky'), $('sun'), $('road'), W, H);
+            Film.fit(W, H);
+            Who.rows(Math.floor((H * (small ? 0.55 : 0.52) - 2 * em) / (2.43 * em)));
         }
 
         function status(q) {
@@ -1152,7 +1191,7 @@ body.bye { opacity: 0; }
             if (t !== statText) { statText = t; $('stat').textContent = t; }
             i = Math.floor(q);
             if (i !== shown) { shown = i; $('pct').textContent = i + '%'; }
-            $('fill').style.width = q + '%';
+            $('fill').style.transform = 'scaleX(' + (q / 100).toFixed(3) + ')';
         }
 
         function nextTip() {
@@ -1162,11 +1201,14 @@ body.bye { opacity: 0; }
         }
 
         function frame(now) {
-            var dt, goal, i;
+            var dt, goal, i, film;
             if (!up) return;
             window.requestAnimationFrame(frame);
+            film = Film.shows();
+            if (film && !dark) { dark = now; } // it fades in over the city
+            if (dark && !film) dark = 0;
             if (now - last < step) { // the pictures between those of the road are for the sun, the houses and the sign
-                if (now - lastMid >= step * 2) { City.middle(p, calm || !lastMid ? 0 : Math.min(0.2, (now - lastMid) / 1000)); Sign.draw(p, calm); lastMid = now; }
+                if (!dark && now - lastMid >= step * 2) { City.middle(p, calm || !lastMid ? 0 : Math.min(0.2, (now - lastMid) / 1000)); lastMid = now; }
                 return;
             }
             dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; ticks++;
@@ -1174,10 +1216,10 @@ body.bye { opacity: 0; }
             goal = length ? base + (100 - base) * Math.min(1, (now - baseTime) / length) : Math.min(5, (now - begun) / 400);
             if (!closing) { if (goal >= 99) { goal = 99; if (!held) held = Date.now(); } } else goal = 100;
             if (goal > p) p = Math.min(goal, p + Math.max(closing ? 160 : 14, (goal - p) * 5) * dt);
-            City.road(p, calm ? 0 : dt);
+            if (!dark) City.road(p, calm ? 0 : dt);
             status(p);
             if (!calm && ticks % 3 === 0) for (i = 0; i < 4; i++) bars[i].style.transform = 'scaleY(' + (0.22 + 0.78 * Math.abs(Math.sin(now / 1000 * (3.1 + i * 1.3) + i * 1.7)) * (0.55 + 0.45 * Math.sin(now / 310 + i))).toFixed(2) + ')';
-            if (now - tipTime > 4300) { tipTime = now; nextTip(); }
+            if (now - tipTime > 4300) { tipTime = now; nextTip(); if (tip) Who.next(); }
             // a device that cannot keep up gets fewer pictures, so the game keeps its time
             pace += ((dt || step / 1000) * 1000 - pace) * 0.06;
             if (pace > step * 1.5 && ticks > 12 && step < 90) { step = step < 40 ? 46 : 95; pace = step; ticks = 0; }
@@ -1197,6 +1239,7 @@ body.bye { opacity: 0; }
                 document.body.classList.add('covered');
                 box.hidden = false;
                 layout();
+                Film.start();
                 window.addEventListener('resize', function () { if (up) layout(); });
                 window.requestAnimationFrame(frame);
             },
@@ -1218,13 +1261,12 @@ body.bye { opacity: 0; }
             finish: function () {
                 if (!up || closing) return;
                 closing = true;
-                setTimeout(function () { Sign.flash(); }, 240);
-                setTimeout(function () { box.className = 'quiet'; }, 520);
+                setTimeout(function () { box.classList.add('quiet'); }, 520);
                 setTimeout(function () {
                     var card = document.querySelector('.enter');
                     card.style.animation = 'none'; void card.offsetWidth; card.style.animation = ''; // the card comes up again as the city goes
-                    box.className = 'quiet out';
-                    setTimeout(function () { up = false; box.hidden = true; City.stop(); Sign.stop(); box.innerHTML = ''; }, 600);
+                    box.classList.add('out');
+                    setTimeout(function () { up = false; box.hidden = true; City.stop(); Film.stop(); box.innerHTML = ''; }, 600);
                 }, 740);
             }
         };
@@ -1242,6 +1284,7 @@ body.bye { opacity: 0; }
     if (phone || pc) {
         on("mfl:show", show);
         on("mfl:load", Load.info);
+        on("mfl:who", function (text) { if (Load.isUp()) Who.add(text); });
         on("mfl:bye", function () { document.body.classList.add("bye"); });
         send("mfl:ready", "1");
         // The game screen page comes right after the login: have it here by then.
@@ -1262,6 +1305,7 @@ body.bye { opacity: 0; }
         var base = { mode: register ? "register" : "login", name: "Juan Dela Cruz", last: "17th of December, 2026 @ 21:45" };
         if (name === "mfl:ready" && location.hash === "#demo-load") {
             Load.info(JSON.stringify({ p: 0, ms: 10000, name: base.name, on: 87 }));
+            Who.add(JSON.stringify({ k: 'p', a: 'Juan Cruz,Maria Santos,Pedro Reyes,Ana Lopez,Marco Diaz,Liza Ramos,Paolo Garcia,Nina Flores,Carlo Mendoza,Grace Tan,Leo Navarro,Ella Bautista,Ivan Torres,Mika Aquino,Rico Valdez,Tina Castro'.split(',').reduce(function (r, n, i) { return r.concat(n, i * 7 + 3); }, []) }));
             setTimeout(function () { show(JSON.stringify(base)); }, 10600);
         } else if (name === "mfl:ready") {
             applyShow(JSON.stringify(base));
