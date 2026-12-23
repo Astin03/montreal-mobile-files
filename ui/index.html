@@ -17,7 +17,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-xTZPP8LWQ33MSnOy0lAuu51MscTf9Q8ju5Hh1VcI2R0='; img-src data: https://i.ytimg.com; frame-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-lGsLTRvbqNPGvQnJygcjYnq22W4++xBjkQaTAhg0m7I='; img-src data: https://i.ytimg.com; frame-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
 <title>Montreal RP</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -504,6 +504,7 @@ textarea{display:block;width:100%;resize:none;height:6rem;padding:.2rem;-webkit-
 #cfilm iframe{display:block;width:100%;height:100%;border:0}
 #cine.small #cfilm{border-radius:.5em;box-shadow:0 0 0 .14em rgba(150,92,255,.9)}
 #cfilm.ad iframe{pointer-events:auto}
+#cfilm.away{visibility:hidden}
 #crest{position:absolute;z-index:1;will-change:transform;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 1em;background:linear-gradient(#170a36,#5a1a6b)}
 #crest b{font-size:1.5em;letter-spacing:.06em;color:#7ff3ff}
 #crest span{margin-top:.4em;font-size:1em}
@@ -1967,6 +1968,7 @@ document.addEventListener('click', function (e) {
 function cinePlace() {
 	var w = window.innerWidth, h = window.innerHeight, em = parseFloat($('game').style.fontSize) || 13, f = $('cfilm'), vw, vh;
 	if (!cine.on) return;
+	cls(f, 'away', open && !cine.big); // under the phone: only the sound, so nothing overlaps and nothing is drawn for it
 	if (cine.big) {
 		vw = w - em * 7.6; vh = h - em * 2.4;
 		if (vw * 9 / 16 > vh) vw = vh * 16 / 9; else vh = vw * 9 / 16;
@@ -1986,7 +1988,7 @@ function cineTick() {
 	cineFilm.tick();
 	t = cineFilm.at();
 	cineSay(t < 0 ? 'Starts in ' + Math.ceil(-t) : cineFilm.stuck || !cineFilm.moves && t < 14 ? (cineFilm.hold ? 'Paused' : 'Loading the video') : '');
-	cls($('cfilm'), 'ad', cineFilm.ad); // YouTube's button to skip an advertisement can be touched, the video itself not
+	cls($('cfilm'), 'ad', cine.big && cineFilm.ad); // YouTube's button to skip an advertisement can be touched, the video itself not
 }
 function cineButtons() {
 	put('cbtn', '<button data-a="csmall">' + ico('down') + 'Small</button><button data-a="cvol" data-v="10">' + ico('sound') + 'Louder</button><em id="cvnow">' + cine.vol + '%</em><button data-a="cvol" data-v="-10">' + ico('sound') + 'Softer</button><button class="red0" data-a="cleave">' + ico('x') + 'Leave</button>');

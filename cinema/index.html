@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Oavf6CXZQAypfwAPb54eN4zO5A6FtsoU8heWmv5pWQc='; frame-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-TH7svespqDo0ehHY3MDaesJJZZG2ZLaTUNv6jN0huLo='; frame-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Montreal Drive-In</title>
 <!--
@@ -294,14 +294,14 @@ function tick() {
 	film.tick();
 	t = film.at();
 	// the card stays until the picture moves, and comes back when it hangs
-	if (film.stuck) el.card.hidden = false;
+	if (film.stuck || el.calm) el.card.hidden = false;
 	if (!el.card.hidden) {
-		if (t >= 0 && !film.stuck && (film.moves || t > 14)) el.card.hidden = true;
+		if (t >= 0 && !film.stuck && !el.calm && (film.moves || t > 14)) el.card.hidden = true;
 		else {
 			c = Math.ceil(-t);
 			text(el.card.querySelector('small'), c > 0 ? 'UP NEXT' : 'NOW SHOWING');
 			text(el.card.querySelector('em'), 'Montreal Drive-In at Santa Maria Beach');
-			text(el.count, c > 0 ? String(c) : '...');
+			text(el.count, c > 0 ? String(c) : el.calm ? '\u266a' : '...');
 		}
 	}
 	c = film.real || now.len;
@@ -348,6 +348,7 @@ function words() {
 	el.line.firstChild.textContent = l[0]; el.line.lastChild.textContent = '  ' + l[1];
 }
 function blink() {
+	if (el.calm) return;
 	turn++;
 	el.bulbs[turn % 2].canvas.style.visibility = 'visible'; el.bulbs[(turn + 1) % 2].canvas.style.visibility = 'hidden';
 	if (turn % 9 === 0) { lineTurn++; words(); }
@@ -361,17 +362,40 @@ function fit() {
 	box.style.transform = 'scale(' + window.innerWidth / VW + ',' + window.innerHeight / VH + ')';
 	if (sign) signBoard(); else if (el.tv) picture();
 }
+function still(on) {
+	el.calm = on;
+	if (!sign) { el.tv.style.visibility = on ? 'hidden' : ''; tick(); }
+}
+// The phone is open: does this PC have time for both? The game draws one picture of one page per frame, so a slow game shows
+// up here as few frames. Counted for a second, and remembered.
+function count() {
+	var n = 0, end = Date.now() + 1000;
+	if (!now.id || el.counts) return;
+	el.counts = true;
+	(function next() { n++; if (el.counts) requestAnimationFrame(next); })();
+	setTimeout(function () {
+		el.counts = false;
+		if (Date.now() - end > 1000) return; // the whole PC stood still, for example while it was loading
+		el.slow = n < 30;
+		if (el.slow && el.mode === '2') still(true);
+	}, 1000);
+}
 function got(data) {
 	var p = String(data).split('|');
 	if (p[0] === 'play') { if (sign) { if (now.id !== p[1]) { now = { id: p[1], title: uni(p[4]) || 'YouTube video' }; lineTurn = 0; words(); } } else play(p); }
 	else if (p[0] === 'idle') { if (sign) { now = { id: '' }; words(); } else { if (now.id) idle(); film.volume(p[1]); } }
+	else if (p[0] === 'calm') { // room for the phone on a slow PC: a still picture, and the sound goes on
+		el.mode = p[1];
+		still(p[1] === '1' || p[1] === '2' && (sign || el.slow));
+		if (p[1] === '2' && !el.calm) count();
+	}
 	else if (p[0] === 'vol' && !sign) film.volume(p[1]);
 	else if (p[0] === 'next' && !sign) { el.next = p[1] ? 'Next: ' + uni(p[1]) + (num(p[2]) > 1 ? '  +' + (num(p[2]) - 1) : '') : ''; then(); }
 }
 window.addEventListener('resize', function () { clearTimeout(el.fit); el.fit = setTimeout(fit, 60); });
 if (!sign) screen();
 fit();
-if (sign) setInterval(blink, 550);
+if (sign) setInterval(blink, 1100);
 if (window.cef && window.cef.on) window.cef.on('mfc:data', got);
 if (/demo/.test(hash)) { window.cinema = got; window.cinemaState = function () { return film; }; } else send('cin.on', sign ? 'g' : 's');
 })();
