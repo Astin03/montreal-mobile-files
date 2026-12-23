@@ -7,7 +7,8 @@
  game: every balance, item and message comes from the game server. Nothing here logs in anywhere, the money is game
  money, and the app icons belong to their owners.
 
- The gamemode side is include/montreal_files/mf_ui.pwn (page, HUD, camera) and mf_phone*.pwn (the phone's apps).
+ The gamemode side is include/montreal_files/mf_ui.pwn (page, HUD, camera), mf_phone*.pwn (the phone's apps) and
+ mf_cinema.pwn (the Cinema app, and the drive-in's video on phones).
  After changing the script below, run
    node seal-phone.cjs
  (one folder up): it puts the script's hash in the policy line. Without it the page stays empty.
@@ -16,7 +17,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-67h8mFnuOnrpplNGWKycVjA1FClNMZJVnv7xYzfSFiw='; img-src data: https://i.ytimg.com; frame-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-xTZPP8LWQ33MSnOy0lAuu51MscTf9Q8ju5Hh1VcI2R0='; img-src data: https://i.ytimg.com; frame-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
 <title>Montreal RP</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -480,6 +481,41 @@ textarea{display:block;width:100%;resize:none;height:6rem;padding:.2rem;-webkit-
 .yt .btn{background:#272727}
 .short .vid .th{width:7rem;height:3.94rem}
 .short .ctr button{width:2.5rem;height:2.5rem}.short .ctr .big{width:2.9rem;height:2.9rem}
+
+/* ================= Cinema: the app, and the video of the drive-in on phones ================= */
+#dock.five .ap{width:20%}
+.cth{display:block;width:100%;height:11.5rem;object-fit:cover;background:#120726}
+.short .cth{height:8rem}
+.cin0{padding:.75rem .9rem .8rem}
+.cin0 small{display:block;color:#ff7ad1;font-weight:800;letter-spacing:.08em;font-size:.74rem}
+.dark .cin0 small{color:#ff7ad1}
+.cin0 b{display:block;font-size:1.060rem;line-height:1.3;margin-top:.1rem;max-height:2.6em;overflow:hidden}
+.cline{position:relative;height:1.3rem}
+.cline:before{content:"";position:absolute;left:0;right:0;top:.5rem;height:.3rem;border-radius:.2rem;background:rgba(125,138,170,.35)}
+.cline u{position:absolute;left:0;top:.5rem;width:0;height:.3rem;border-radius:.2rem;background:linear-gradient(90deg,#28e8ff,#f630ff)}
+.staff .cline{cursor:pointer}
+.cin0 .times{padding:0}
+.card .vol{padding:.3rem 0 0}
+.card .vol .i{margin-right:.35rem}
+.row.now b{color:#ff7ad1}
+#cine{position:absolute;left:0;top:0;width:100%;height:100%;background:#05020d}
+#cine.small{background:none}
+#cfilm{position:absolute;background:#000;overflow:hidden}
+#cfilm iframe{display:block;width:100%;height:100%;border:0}
+#cine.small #cfilm{border-radius:.5em;box-shadow:0 0 0 .14em rgba(150,92,255,.9)}
+#cfilm.ad iframe{pointer-events:auto}
+#crest{position:absolute;z-index:1;will-change:transform;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 1em;background:linear-gradient(#170a36,#5a1a6b)}
+#crest b{font-size:1.5em;letter-spacing:.06em;color:#7ff3ff}
+#crest span{margin-top:.4em;font-size:1em}
+.small #crest b{font-size:1em}.small #crest span{font-size:.72em}
+#cname{position:absolute;left:1em;bottom:.45em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1em}
+#cname i{font-style:normal;color:#a99bd6;margin-left:1em;font-weight:500}
+#cbtn{position:absolute;right:.7em;top:.7em;bottom:.7em;width:6.2em;display:flex;flex-direction:column;justify-content:center}
+#cbtn button{pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;height:4.3em;margin:.35em 0;border-radius:.9em;background:rgba(255,255,255,.13);color:#fff;font-size:1em;font-weight:600;text-align:center}
+#cbtn svg{width:1.7em;height:1.7em;margin-bottom:.15em}
+#cbtn .red0{background:#d8364a}
+#cbtn em{font-style:normal;text-align:center;font-size:.95em;color:#c9bdf0}
+.small #cbtn,.small #cname{display:none}
 </style>
 </head>
 <body>
@@ -521,6 +557,7 @@ textarea{display:block;width:100%;resize:none;height:6rem;padding:.2rem;-webkit-
 </div>
 <div id="gems" hidden><span><svg viewBox="0 0 24 24"><path fill="#7fe3ff" d="M6 3h12l4 6-10 12L2 9z"/></svg><b id="gm0"></b></span><span><svg viewBox="0 0 24 24"><path fill="#ffcf4a" d="M7 5h10l4 14H3z"/></svg><b id="gm1"></b></span><span><svg viewBox="0 0 24 24"><path fill="#cfd6e6" d="M7 5h10l4 14H3z"/></svg><b id="gm2"></b></span></div>
 </div>
+<div id="cine" hidden><div id="cfilm"><div id="crest" hidden><b>MONTREAL DRIVE-IN</b><span></span></div></div><div id="cname"><span></span><i></i></div><div id="cbtn"></div></div>
 <div id="cam" hidden><i class="co"></i><i class="co"></i><i class="co"></i><i class="co"></i><div id="ctl"></div></div>
 <div id="wel" hidden></div>
 </div>
@@ -842,6 +879,8 @@ var APPS = {
 		'<path fill="#fff" fill-rule="evenodd" d="M6.620 10.790c1.440 2.830 3.760 5.140 6.590 6.590l2.200-2.200c.270-.270.670-.360 1.020-.240 1.120.370 2.330.570 3.570.570.550 0 1 .450 1 1V20c0 .550-.450 1-1 1C10.610 21 3 13.390 3 4c0-.550.450-1 1-1h3.500c.550 0 1 .450 1 1 0 1.250.200 2.450.570 3.570.110.350.030.740-.250 1.020z"/>'],
 	sms: ['Messages', 'linear-gradient(160deg,#6be675,#1fbf3f)', '-6 -6 36 36',
 		'<path fill="#fff" fill-rule="evenodd" d="M12 3.200C6 3.200 1.500 7 1.500 11.700c0 2.700 1.500 5 3.900 6.500-.1 1.100-.7 2.200-1.600 3 1.900-.2 3.600-.9 4.900-1.900 1.050.250 2.150.400 3.300.400 6 0 10.500-3.700 10.500-8S18 3.200 12 3.200z"/>'],
+	cine: ['Cinema', 'linear-gradient(160deg,#ff62b8,#5b2be0)', '-6 -6 36 36',
+		'<path fill="#fff" fill-rule="evenodd" d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V4zM10 11v6l5-3z"/>'],
 	cam: ['Camera', 'linear-gradient(160deg,#e9ebf0,#b4b8c2)', '-6 -6 36 36',
 		'<path fill="#26282e" fill-rule="evenodd" d="M4 6.800h3.200L8.800 4.300h6.400l1.600 2.500H20a2.200 2.200 0 012.200 2.200v9A2.200 2.200 0 0120 20.200H4A2.200 2.200 0 011.800 18V9A2.200 2.200 0 014 6.800zM12 8.300a4.900 4.900 0 100 9.800 4.900 4.900 0 000-9.800zM12 10a3.200 3.200 0 110 6.400 3.200 3.200 0 010-6.400z"/>'],
 	set: ['Settings', 'linear-gradient(160deg,#d3d6dd,#8f949f)', '-6 -6 36 36',
@@ -862,7 +901,7 @@ function drawHome() {
 	$('wall').style.display = '';
 	$('view').innerHTML = '<div id="hero"><i class="gl"></i><div id="clock"></div><div id="date"></div><div id="mini" data-a="ytopen" hidden>' + YTMARK + '<span></span><button data-a="ytpp" aria-label="Play or pause"></button></div></div>' +
 		'<div class="apps" id="grid">' + ['gc', 'fb', 'ig', 'tw', 'gps', 'veh', 'prop', 'inv', 'gang', 'fac', 'mus', 'ads'].map(tile).join('') + '</div>' +
-		'<div class="apps" id="dock">' + ['dial', 'sms', 'cam', 'set'].map(tile).join('') + '</div>';
+		'<div class="apps' + (cine.has ? ' five' : '') + '" id="dock">' + ['dial', 'sms', 'cam'].concat(cine.has ? ['cine'] : [], 'set').map(tile).join('') + '</div>';
 	drawBar();
 	ytDraw();
 }
@@ -1749,6 +1788,255 @@ V.ytw = {
 };
 H.yt = function (p) { if (p[1] === 'stop') ytStop(true); }; // the server stopped the music
 
+// ------------------------------------------------------------------ one YouTube video that runs by the server's clock
+// The same code is in cinema/index.html and ui/index.html. It starts together with the others, jumps to the right place when
+// it is more than about a second away from it, and nobody can stop it from here. While an advertisement runs, YouTube says
+// state -1 and that seeking is not allowed, and the time it tells is the time of the advertisement.
+
+function Film(place, told) {
+	var YT = 'https://www.youtube.com', f = { id: '' }, frame = null, up = false, vol = 60, lead = 0.5, listen, WAIT = [12000, 20000, 30000];
+
+	function say(name, args) { if (frame && up) frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: name, args: args || [] }), YT); }
+	function drop() {
+		clearInterval(listen);
+		if (frame) { frame.src = 'about:blank'; frame.parentNode.removeChild(frame); frame = null; }
+		up = false;
+	}
+	f.at = function () { return f.hold ? f.pos : (Date.now() - f.start) / 1000; }; // where the video has to be now, in seconds
+	f.volume = function (v) { v = Math.max(0, Math.min(100, Number(v) || 0)); if (v === vol) return; vol = v; say(v ? 'unMute' : 'mute'); say('setVolume', [v]); };
+	f.stop = function () { f.id = ''; drop(); };
+	// ms: how far it is, less than 0 = it starts soon
+	f.play = function (id, ms, hold) {
+		f.hold = !!hold; f.pos = ms / 1000; f.start = Date.now() - ms;
+		f.sought = 0; f.jumps = 0; f.aim = false; f.again = 0; f.alive = Date.now(); f.stuck = false;
+		if (id === f.id && !f.err) { f.asked = f.sent = 0; f.moves = f.moves && ms >= 0; return; } // no new page, so no new advertisement
+		f.id = id; f.real = f.sent = f.err = 0; f.moves = f.live = false;
+		load(ms);
+	};
+	function load(ms) {
+		var id = f.id, hold = f.hold;
+		drop();
+		f.state = -1; f.time = f.last = f.seen = f.asked = 0; f.waits = f.alive = Date.now(); f.ad = false;
+		frame = document.createElement('iframe');
+		frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+		frame.setAttribute('allow', 'autoplay; encrypted-media');
+		frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+		frame.title = 'YouTube video';
+		frame.onload = function () {
+			var n = 0;
+			clearInterval(listen);
+			listen = setInterval(function () { // until it answers
+				if (!frame || up || n++ > 80) return clearInterval(listen);
+				frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'film', channel: 'widget' }), YT);
+			}, 250);
+		};
+		frame.src = YT + '/embed/' + id + '?enablejsapi=1&controls=0&disablekb=1&fs=0&rel=0&iv_load_policy=3&playsinline=1' + (ms > -1500 && !hold ? '&autoplay=1' : '') +
+			(ms > 3000 ? '&start=' + Math.floor(ms / 1000 + (hold ? 0 : 2)) : '') + '&origin=' + encodeURIComponent(location.origin);
+		place.appendChild(frame);
+	}
+	// four times a second
+	f.tick = function () {
+		var t, off, d = Date.now();
+		if (!f.id || f.err) return;
+		if (f.hold || f.at() < 0 || f.state === 0 || f.real && f.at() > f.real - 5) { f.alive = d; f.stuck = false; }
+		else if (d - f.alive > (WAIT[f.again] || Infinity)) { // it hangs: load it again at the present place, at most three times
+			told('lag', 'state ' + f.state + (up ? '' : ' no answer') + ' at ' + Math.round(f.time) + ' of ' + Math.round(f.at()) + ', load ' + (++f.again));
+			return load(f.at() * 1000);
+		}
+		if (d - f.alive > 8000) f.stuck = true; // the page covers it until it moves
+		if (!up || f.ad) return;
+		if (!f.live && f.real && Math.abs(f.real - f.sent) > 1.5) { f.sent = Math.round(f.real); told('len', f.sent); }
+		t = f.at();
+		if (t < -0.8) { if (f.state === 1) say('pauseVideo'); return; } // a video needs about that long to begin
+		if (f.state !== 3) f.waits = d;
+		if (f.hold) {
+			if (d - f.asked < 1500) return;
+			f.asked = d;
+			if (f.state === 1) say('pauseVideo');
+			else if (!f.live && f.state !== 3 && (f.state !== 2 || Math.abs(f.time - t) > 1)) say('seekTo', [t, true]);
+			return;
+		}
+		if (f.state === 0) { if (f.real && t < f.real - 3 && d - f.asked > 3000) { f.asked = d; say('seekTo', [t, true]); say('playVideo'); } return; }
+		if (f.state !== 1 && f.state !== 3) { if (d - f.asked > 2500) { f.asked = d; say('playVideo'); } return; }
+		if (f.live) return; // a live stream is at the same place for everybody by itself
+		if (f.state === 3 && d - f.waits > 9000) { f.waits = f.sought = d; say('seekTo', [t + lead, true]); return; } // stuck: ask for the present place
+		if (f.state !== 1 || !f.seen) return;
+		off = t - f.time - (d - f.seen) / 1000;
+		if (f.aim && d - f.sought > 2500) { f.aim = false; lead = Math.max(0, Math.min(4, lead + off)); } // how long a jump takes here
+		if (Math.abs(off) > (f.jumps < 4 ? 1 : 4) && d - f.sought > 7000 && (!f.real || t < f.real - 3)) { f.sought = d; f.jumps++; f.aim = true; say('seekTo', [t + lead, true]); }
+	};
+	window.addEventListener('message', function (e) {
+		var d, i;
+		if (!frame || e.source !== frame.contentWindow || e.origin !== YT) return;
+		try { d = JSON.parse(e.data); } catch (x) { return; }
+		i = d.info;
+		if (!up) { up = true; clearInterval(listen); say(vol ? 'unMute' : 'mute'); say('setVolume', [vol]); }
+		if (d.event === 'onError') { if (!f.err) { f.err = Number(i) || 1; told('bad', f.err); } return; }
+		if (!i || typeof i !== 'object' || !/^(info|initial)Delivery$/.test(d.event)) return;
+		if (i.videoData && i.videoData.video_id && i.videoData.video_id !== f.id) return;
+		if (i.videoData && typeof i.videoData.isLive === 'boolean') f.live = i.videoData.isLive;
+		if (typeof i.playerState === 'number') f.state = i.playerState;
+		if (i.progressState) f.ad = i.progressState.allowSeeking === false;
+		if (f.state === 1) f.ad = false;
+		if (typeof i.currentTime === 'number') {
+			if (i.currentTime !== f.last && (f.state === 1 || f.ad)) { f.moves = true; f.alive = Date.now(); f.stuck = false; }
+			f.last = i.currentTime;
+			if (!f.ad) { f.time = i.currentTime; f.seen = Date.now(); }
+		}
+		if (typeof i.duration === 'number' && i.duration > 0) f.real = i.duration; // always of the video, also during an advertisement
+	});
+	return f;
+}
+
+// ------------------------------------------------------------------ Cinema: the drive-in at Santa Maria Beach
+// Everybody sees the same second of the video; only staff gets the buttons that change it, and the server checks that again.
+// info|cin: staff|on the lot|0 rests, 1 plays, 2 paused|row|ms|seconds|repeat|volume|big screen|1 PC, 2 app|watching
+// rows: video|title|seconds
+
+var cine = { has: false, on: false, big: false, id: '', vol: 60, from: 0 }, cineFilm = null, cineTimer = 0;
+
+V.cine = {
+	c: 'dark',
+	h: function () { return top('Cinema') + '<div class="scroll" id="cscroll"><div id="cnow">' + LOADING + '</div><div id="cstaff"></div><div id="cset"></div><div id="clist"></div></div>'; },
+	i: function () { delete L.cin; ask('cnow', 'cin', 'cin'); },
+	d: function (k) {
+		if (k === '@cin') cine.from = Date.now() - num(N.cin[4]);
+		if (N.cin && known('cin') && (k === 'cin' || k === '@cin')) cineApp(N.cin);
+	}
+};
+function cineApp(c) {
+	var staff = num(c[0]), state = num(c[2]), all = rows('cin').filter(function (r) { return /^[\w-]{11}$/.test(r[0]); }), v = state ? all[num(c[3])] : null, app2 = num(c[9]) === 2, watching = num(c[10]);
+	cls($('cscroll'), 'staff', staff);
+	same('cnow', '<div class="card" style="padding:0;overflow:hidden">' + (v ? '<img class="cth" alt="" src="https://i.ytimg.com/vi/' + esc(v[0]) + '/mqdefault.jpg">' : '') +
+		'<div class="cin0"><small>' + (!v ? 'MONTREAL DRIVE-IN' : state === 2 ? 'PAUSED' : 'NOW SHOWING') + '</small><b>' + esc(v ? uni(v[1]) : 'Nothing is showing right now') + '</b>' +
+		(v ? '<div class="cline" id="cline"><u></u></div><div class="times"><span id="cat"></span><span id="cln"></span></div>' : '<span class="dim">' + (staff ? 'Choose a video below.' : 'Come by later.') + '</span>') + '</div></div>' +
+		'<div class="card" style="padding-top:.15rem"><div class="two"><button class="btn" data-a="cinwatch">' + (watching ? 'Stop watching' : 'Watch') + '</button><button class="btn soft" data-a="cinway">Show me the way</button></div>' +
+		'<p class="dim" style="padding-top:.5rem">' + (num(c[1]) ? 'Tap Watch, or press Y in your car.' : 'It is at Santa Maria Beach, next to the pier. Park there first.') + '</p></div>');
+	if (staff && !$('cinlink')) put('cstaff', '<div class="up">Staff controls</div><form class="field" data-f="cinlink">' + ico('link') + '<input id="cinlink" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a YouTube link"><button>Play now</button></form>' +
+		'<div class="card" style="padding-top:.15rem"><button class="btn soft" data-a="cinadd">Add to the playlist</button><div class="ctr" id="cctr" style="padding:.7rem 0 0"></div><div id="crep"></div></div>');
+	if (!staff) put('cstaff', '');
+	if (staff) {
+		same('cctr', state ? '<button class="big fill" data-a="cinhold" aria-label="Pause or resume">' + ico(state === 2 ? 'play' : 'pause') + '</button><button data-a="cinnext" aria-label="Next video">' + ico('skip') + '</button><button data-a="cinstop" aria-label="Stop">' + ico('stop') + '</button>' :
+			all.length ? '<button class="big fill" data-a="cinplay" data-v="0|' + esc(all[0][0]) + '" aria-label="Play">' + ico('play') + '</button>' : '');
+		same('crep', toggle('cinrep', num(c[6]), 'Repeat the playlist'));
+	}
+	same('cset', '<div class="card"><b>My volume</b><div class="vol">' + cineBars(num(c[7])) + '</div>' + (app2 ? '' : toggle('cinscr', num(c[8]), 'Big screen on this PC') + '<p class="dim">Turn it off when your game gets slow near the cinema.</p>') + '</div>');
+	same('clist', all.length ? '<div class="card pad0">' + all.map(function (r, i) {
+		return '<button class="row ' + (v && i === num(c[3]) ? 'now' : '') + '"' + (staff ? ' data-a="cinrow" data-v="' + i + '|' + esc(r[0]) + '"' : '') + '><span class="sq">' + (v && i === num(c[3]) ? ico('play') : i + 1) + '</span><span class="mid"><b>' + esc(uni(r[1])) + '</b></span><span class="end"><small>' + (num(r[2]) ? mmss(r[2]) : '') + '</small></span></button>';
+	}).join('') + '</div>' : '');
+	cineTime();
+}
+function cineBars(v) { var s = '<button data-a="cinvol" data-v="' + (v ? 0 : 60) + '" style="flex:none;padding:0" aria-label="' + (v ? 'Mute' : 'Sound on') + '">' + ico(v ? 'sound' : 'x') + '</button>', i; for (i = 1; i <= 10; i++) s += '<button data-a="cinvol" data-v="' + i * 10 + '" class="' + (i * 10 <= v ? 'on' : '') + '" aria-label="Volume ' + i * 10 + '%"><i></i></button>'; return s; }
+function cineAt() { var c = N.cin; return num(c[2]) === 2 ? num(c[4]) / 1000 : (Date.now() - cine.from) / 1000; }
+function cineTime() {
+	var c = N.cin, t, all;
+	if (cur !== V.cine || !c || !$('cline')) return;
+	t = cineAt(); all = num(c[5]);
+	$('cline').firstChild.style.width = (all ? Math.max(0, Math.min(100, t / all * 100)) : 0).toFixed(1) + '%';
+	text($('cat'), t < 0 ? 'Starts in ' + Math.ceil(-t) : mmss(all ? Math.min(t, all) : t)); text($('cln'), all ? mmss(all) : '');
+}
+A.cinwatch = function () { send('cin.watch'); };
+A.cinway = function () { send('cin.way'); };
+A.cinvol = function (v) { N.cin[7] = v; send('cin.vol', num(v)); cineApp(N.cin); };
+A.cinscr = function () { send('cin.scr'); };
+A.cinhold = function () { send('cin.hold'); };
+A.cinnext = function () { send('cin.next'); };
+A.cinstop = function () { sheet('<h3>Stop the cinema?</h3><p class="dim">The video ends for everybody. The playlist stays.</p><button class="btn red" data-a="cinstopok">Stop it</button><button class="btn soft" data-a="unsheet">Cancel</button>'); };
+A.cinstopok = function () { unsheet(); send('cin.stop'); };
+A.cinrep = function () { send('cin.rep'); };
+A.cinrow = function (v) {
+	var r = rows('cin')[num(v.split('|')[0])];
+	if (r) sheet('<h3>' + esc(uni(r[1])) + '</h3><button class="btn" data-a="cinplay" data-v="' + esc(v) + '">Play it now for everybody</button><button class="btn red" data-a="cindel" data-v="' + esc(v) + '">Remove it from the playlist</button><button class="btn soft" data-a="unsheet">Cancel</button>');
+};
+A.cinplay = function (v) { unsheet(); send('cin.play', v); };
+A.cindel = function (v) { unsheet(); send('cin.del', v); };
+function cineLink(action) {
+	var t = $('cinlink').value.trim(), id = /^[\w-]{11}$/.test(t) ? t : ytId(t);
+	if (!id) return note('error', 'Paste the link of a YouTube video first.');
+	send(action, id); $('cinlink').value = ''; blur();
+}
+F.cinlink = function () { cineLink('cin.now'); };
+A.cinadd = function () { cineLink('cin.add'); };
+// staff goes to another place of the video with a tap on its line
+document.addEventListener('click', function (e) {
+	var s = cur === V.cine && N.cin && num(N.cin[0]) && e.target.closest ? e.target.closest('#cline') : null, r;
+	if (s && num(N.cin[5])) { r = s.getBoundingClientRect(); send('cin.seek', Math.floor(num(N.cin[5]) * Math.max(0, Math.min(0.99, (e.clientX - r.left) / r.width)))); }
+});
+
+// ---- phones: the video itself. Big, with its buttons and the touches; or small, and the touches belong to the game.
+function cinePlace() {
+	var w = window.innerWidth, h = window.innerHeight, em = parseFloat($('game').style.fontSize) || 13, f = $('cfilm'), vw, vh;
+	if (!cine.on) return;
+	if (cine.big) {
+		vw = w - em * 7.6; vh = h - em * 2.4;
+		if (vw * 9 / 16 > vh) vw = vh * 16 / 9; else vh = vw * 9 / 16;
+		f.style.cssText = 'left:' + Math.round((w - em * 7.6 - vw) / 2 + em * 0.2) + 'px;top:' + Math.round((h - em * 2 - vh) / 2) + 'px;width:' + Math.round(vw) + 'px;height:' + Math.round(vh) + 'px';
+		$('cname').style.maxWidth = Math.round(w - em * 9) + 'px';
+	}
+	else { vw = Math.round(w * 0.27); f.style.cssText = 'right:1.2%;top:' + Math.round(em * 2.5) + 'px;width:' + vw + 'px;height:' + Math.round(vw * 9 / 16) + 'px'; }
+}
+function cineSay(what) { // before and between the videos
+	var e = $('crest');
+	if (what) text(e.querySelector('span'), what);
+	e.hidden = !what;
+}
+function cineTick() {
+	var t;
+	if (!cine.id) return;
+	cineFilm.tick();
+	t = cineFilm.at();
+	cineSay(t < 0 ? 'Starts in ' + Math.ceil(-t) : cineFilm.stuck || !cineFilm.moves && t < 14 ? (cineFilm.hold ? 'Paused' : 'Loading the video') : '');
+	cls($('cfilm'), 'ad', cineFilm.ad); // YouTube's button to skip an advertisement can be touched, the video itself not
+}
+function cineButtons() {
+	put('cbtn', '<button data-a="csmall">' + ico('down') + 'Small</button><button data-a="cvol" data-v="10">' + ico('sound') + 'Louder</button><em id="cvnow">' + cine.vol + '%</em><button data-a="cvol" data-v="-10">' + ico('sound') + 'Softer</button><button class="red0" data-a="cleave">' + ico('x') + 'Leave</button>');
+}
+A.csmall = function () { send('cin.small'); };
+A.cleave = function () { send('cin.leave'); };
+A.cvol = function (v) { cine.vol = Math.max(0, Math.min(100, cine.vol + num(v))); cineFilm.volume(cine.vol); put('cvnow', cine.vol + '%'); send('cin.vol', cine.vol); };
+H.cine = function (p) {
+	var k = p[1], vol = null;
+	if (k === 'has') { cine.has = true; return; }
+	if (k === 'off') {
+		cine.on = false; cine.id = '';
+		clearInterval(cineTimer); cineTimer = 0;
+		if (cineFilm) cineFilm.stop();
+		$('cine').hidden = true;
+		return;
+	}
+	if (!app) return; // on PC the game draws the cinema's own page on the big screen
+	if (k === 'on') {
+		ytStop(true);
+		cine.on = true; cine.big = num(p[2]) === 1;
+		if (!cineFilm) cineFilm = Film($('cfilm'), function (what, n) { send('cin.' + what, cine.id + '|' + n); });
+		if (!cineTimer) cineTimer = setInterval(cineTick, 250);
+		$('cine').className = cine.big ? '' : 'small';
+		$('cine').hidden = false;
+		if (cine.big) cineButtons(); else put('cbtn', '');
+		cinePlace();
+		if (cine.big) requestAnimationFrame(function () { requestAnimationFrame(function () { if (cine.on && cine.big) send('cin.on', window.innerWidth + '|' + window.innerHeight); }); });
+		return;
+	}
+	if (!cine.on) return;
+	if (k === 'play' && /^[\w-]{11}$/.test(p[2])) {
+		cine.id = p[2];
+		vol = p[7];
+		cineFilm.volume(vol);
+		cineFilm.play(p[2], Number(p[3]) || 0, p[6] === '1');
+		text($('cname').firstChild, (p[6] === '1' ? 'Paused: ' : '') + (uni(p[5]) || 'YouTube video'));
+		cineTick();
+	}
+	else if (k === 'idle') {
+		cine.id = ''; vol = p[2];
+		cineFilm.stop();
+		text($('cname').firstChild, ''); text($('cname').lastChild, '');
+		cineSay('Nothing is showing right now');
+	}
+	else if (k === 'vol') { vol = p[2]; cineFilm.volume(vol); }
+	else if (k === 'next') text($('cname').lastChild, p[2] ? 'Next: ' + uni(p[2]) : '');
+	if (vol !== null) { cine.vol = num(vol); put('cvnow', cine.vol + '%'); }
+};
+
 // ------------------------------------------------------------------ Ads
 // info: in an agency | price per character | seconds to wait; rows: name|number|text
 
@@ -2014,6 +2302,7 @@ function layout() {
 	$('over').style.width = left ? w - left + 'px' : '';
 	$('tb').style.visibility = left && h < 560 ? 'hidden' : '';
 	ytPlace();
+	cinePlace();
 }
 
 // The page is open all the time; the phone on it only when the server says so. "phone.on" tells the server that the phone
@@ -2075,6 +2364,7 @@ setInterval(function () {
 	if (ticks % 5 === 0) drawBar();
 	topRow();
 	if (care) careTime();
+	if (cur === V.cine) cineTime();
 	if (!yt.id) return;
 	ytTime();
 	if (yt.state !== 2 || open) yt.idle = 0;

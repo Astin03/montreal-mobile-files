@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Oavf6CXZQAypfwAPb54eN4zO5A6FtsoU8heWmv5pWQc='; frame-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Montreal Drive-In</title>
+<!--
+	The two pages of the drive-in cinema at Santa Maria Beach, for PC players with Montreal Files.
+	The game draws them on two boards: #s<number> is the big screen, #g<number> the floating sign.
+	The boards are not square but their pictures are, so everything is laid out in the shape of the board and squeezed.
+	Server to page (event mfc:data): play|video|milliseconds since it started (less than 0: starts soon)|seconds long or 0|
+	title|1 = paused|volume, idle|volume, vol|volume, next|title|how many wait. In titles letters like ñ are %C3%B1.
+	Page to server (event mfp:action): <number>|cin.on, cin.len|video|seconds, cin.bad|video|YouTube's error code, cin.lag|video|what hangs.
+	Only the server decides what runs and where in it: the page follows its clock.
+	After a change of the script: node seal-phone.cjs
+	Developed by astin.ph
+-->
+<style>
+html, body { margin: 0; height: 100%; background: #090414; overflow: hidden; }
+#box { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #fff; }
+#box canvas { position: absolute; left: 0; top: 0; }
+[hidden] { display: none !important; }
+
+/* the big screen */
+#tv { position: absolute; left: 0; top: 0; width: 854px; height: 480px; background: #000; }
+#tv iframe { width: 100%; height: 100%; border: 0; display: block; }
+#strip { position: absolute; left: 0; top: 480px; width: 854px; height: 20px; background: #0c0620; font-size: 12.500px; line-height: 19px; font-weight: 600; white-space: nowrap; }
+#strip u { position: absolute; left: 0; top: 0; height: 2px; width: 854px; background: linear-gradient(90deg, #28e8ff, #965cff, #f630ff); transform-origin: 0 0; transform: scaleX(0); }
+#strip span { position: absolute; top: 1px; overflow: hidden; text-overflow: ellipsis; }
+#what { left: 10px; max-width: 590px; }
+#then { right: 10px; max-width: 235px; color: #a99bd6; font-weight: 400; }
+/* own layers: without them the browser of the PC client (CEF 89) forgets to paint what lies over the video */
+#card, #strip { will-change: transform; }
+#card { position: absolute; left: 0; top: 0; width: 854px; height: 500px; background: #0b0520; background: radial-gradient(ellipse at 50% 38%, #34155f, #0b0520 72%); text-align: center; }
+#card small { position: absolute; left: 0; width: 100%; top: 96px; font-size: 21px; letter-spacing: 7px; color: #28e8ff; }
+#card b { position: absolute; left: 60px; width: 734px; top: 142px; max-height: 112px; overflow: hidden; font-size: 42px; line-height: 54px; font-weight: 700; }
+#card em { position: absolute; left: 60px; width: 734px; top: 268px; font-style: normal; font-size: 20px; color: #cbbdf2; }
+#count { position: absolute; left: 377px; top: 330px; width: 100px; height: 100px; line-height: 96px; border: 4px solid #f630ff; border-radius: 50%; box-sizing: border-box; font-size: 50px; font-weight: 700; }
+
+/* the sign */
+#line { position: absolute; left: 34px; width: 956px; top: 219px; height: 40px; line-height: 38px; text-align: center; font-size: 29px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#line i { font-style: normal; color: #28e8ff; }
+</style>
+</head>
+<body>
+<div id="box"></div>
+<script>
+(function () {
+'use strict';
+
+var hash = String(location.hash || ''), sign = /^#(g|demo-sign)/.test(hash), session = hash.replace(/[^0-9]/g, '');
+var VW = sign ? 1024 : 854, VH = sign ? 274 : 500;
+var box = document.getElementById('box');
+
+function send(action, body) {
+	var data = session + '|' + action + '|' + (body === undefined ? '' : body);
+	if (window.cef && window.cef.emit) window.cef.emit('mfp:action', data);
+	else if (window.console) console.log('to the server: ' + data);
+}
+function add(tag, id, parent) { var e = document.createElement(tag); if (id) e.id = id; (parent || box).appendChild(e); return e; }
+function text(e, s) { if (e.said !== s) { e.said = s; e.textContent = s; } }
+function num(n) { n = Number(n); return isFinite(n) ? n : 0; }
+function uni(s) { return String(s || '').replace(/(?:%[0-9A-F]{2})+/gi, function (m) { try { return decodeURIComponent(m); } catch (e) { return m; } }); }
+
+// ------------------------------------------------------------------ neon letters: the width at a height of 100, and the tube
+
+var FONT = {
+	A: [82, 'M0 100L41 0L82 100M15 64H67'], C: [74, 'M73 24C68 9 54 0 38 0C15 0 0 18 0 50S15 100 38 100C54 100 68 91 73 76'],
+	D: [74, 'M0 0V100H28C58 100 74 80 74 50S58 0 28 0Z'], E: [58, 'M58 0H0V100H58M0 50H50'], H: [70, 'M0 0V100M70 0V100M0 50H70'], I: [2, 'M1 0V100'],
+	K: [68, 'M0 0V100M66 0L2 60M23 41L68 100'], L: [54, 'M0 0V100H54'], M: [86, 'M0 100V0L43 62L86 0V100'], N: [74, 'M0 100V0L74 100V0'],
+	O: [80, 'M40 0C15 0 0 18 0 50S15 100 40 100S80 82 80 50S65 0 40 0Z'], P: [66, 'M0 100V0H38C56 0 66 11 66 29S56 58 38 58H0'],
+	R: [70, 'M0 100V0H39C58 0 68 10 68 28S58 56 39 56H0M36 56L70 100'], T: [70, 'M0 0H70M35 0V100'], V: [78, 'M0 0L39 100L78 0'],
+	W: [110, 'M0 0L28 100L55 24L82 100L110 0'], '&': [82, 'M82 100L20 30C8 14 18 0 35 0C52 0 59 14 49 28C39 41 3 45 3 74C3 90 15 100 33 100C57 100 71 84 77 58'],
+	'-': [30, 'M0 52H30'], ' ': [30, '']
+};
+function wide(s, h, gap) { var i, w = 0; for (i = 0; i < s.length; i++) w += FONT[s.charAt(i)][0] * h / 100 + (i ? h * (gap || 0.3) : 0); return w; }
+// cyan, purple, magenta from left to right, like the Montreal logo
+function shade(at) {
+	var a = at < 0.5 ? [40, 232, 255] : [150, 92, 255], b = at < 0.5 ? [150, 92, 255] : [246, 48, 255], n = at < 0.5 ? at * 2 : at * 2 - 1;
+	return [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * n); }).join(',');
+}
+// one tube: its light on the wall, the glass, and the hot middle
+function tube(g, path, x, y, k, rgb, t) {
+	var i;
+	g.save(); g.translate(x, y); g.scale(k, k); g.lineCap = g.lineJoin = 'round';
+	g.globalCompositeOperation = 'lighter';
+	for (i = 12; i > 0; i--) { g.lineWidth = t * (1 + i * i * 0.05) / k; g.strokeStyle = 'rgba(' + rgb + ',' + (0.018 + (12 - i) * 0.0042).toFixed(4) + ')'; g.stroke(path); }
+	g.globalCompositeOperation = 'source-over';
+	g.lineWidth = t / k; g.strokeStyle = 'rgb(' + rgb + ')'; g.stroke(path);
+	g.lineWidth = t * 0.42 / k; g.strokeStyle = 'rgba(255,255,255,.88)'; g.stroke(path);
+	g.restore();
+}
+function write(g, s, x, y, h, t, from, to, gap) {
+	var i, ch, total = wide(s, h, gap), at = x;
+	for (i = 0; i < s.length; i++) {
+		ch = FONT[s.charAt(i)];
+		if (ch[1]) tube(g, new Path2D(ch[1]), at, y, h / 100, shade(from + (to - from) * ((at - x + ch[0] * h / 200) / total)), t);
+		at += ch[0] * h / 100 + h * (gap || 0.3);
+	}
+}
+// a canvas as sharp as the board can show it
+function sheet(id) {
+	var c = add('canvas', id), g = c.getContext('2d');
+	c.width = window.innerWidth; c.height = window.innerHeight;
+	c.style.width = VW + 'px'; c.style.height = VH + 'px';
+	g.setTransform(c.width / VW, 0, 0, c.height / VH, 0, 0);
+	return g;
+}
+
+// ------------------------------------------------------------------ the picture between two videos: the beach at night
+
+function beach() {
+	var g = sheet('idle'), i, y, s, r = function (n) { s = (s * 16807) % 2147483647; return s / 2147483647 * n; }, a, seaY = 318;
+	s = 20261223;
+	a = g.createLinearGradient(0, 0, 0, seaY);
+	a.addColorStop(0, '#0a0520'); a.addColorStop(0.55, '#2b0f55'); a.addColorStop(0.85, '#7b1f7c'); a.addColorStop(1, '#c23a83');
+	g.fillStyle = a; g.fillRect(0, 0, VW, seaY);
+	for (i = 0; i < 90; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.25 + r(0.6)).toFixed(2) + ')'; g.fillRect(r(VW), r(200), 1.300, 1.300); }
+	// the sun, cut by bands that get thicker
+	g.save(); g.beginPath(); g.arc(427, seaY - 8, 108, 0, 7); g.clip();
+	a = g.createLinearGradient(0, seaY - 116, 0, seaY); a.addColorStop(0, '#ffe07a'); a.addColorStop(0.5, '#ff8a6b'); a.addColorStop(1, '#ff3f9a');
+	for (y = seaY - 116, i = 0; y < seaY; i++) { r(1); g.fillStyle = a; g.fillRect(300, y, 260, i ? 11 - i * 0.55 : 44); y += (i ? 11 - i * 0.55 : 44) + 1 + i * 0.85; }
+	g.restore();
+	// the sea with the light of the sun
+	a = g.createLinearGradient(0, seaY, 0, VH); a.addColorStop(0, '#5a1a6b'); a.addColorStop(0.35, '#241046'); a.addColorStop(1, '#0a0520');
+	g.fillStyle = a; g.fillRect(0, seaY, VW, VH - seaY);
+	for (i = 0; i < 120; i++) { y = r(1) * r(1); g.fillStyle = 'rgba(' + (i % 3 ? '255,122,160' : '120,220,255') + ',' + (0.1 + r(0.3)).toFixed(2) + ')'; a = 12 + r(60) * (0.4 + y); g.fillRect(427 + (r(2) - 1) * (110 + y * 330) - a / 2, seaY + 3 + y * 150, a, 1.200 + y * 1.500); }
+	palm(g, 92, 412, 250, 34); palm(g, 32, 430, 200, -14); palm(g, 770, 414, 262, -40); palm(g, 826, 432, 190, 12);
+	g.fillStyle = '#070314'; g.beginPath(); g.moveTo(0, 412); g.quadraticCurveTo(160, 396, 300, 430); g.quadraticCurveTo(427, 452, 560, 430); g.quadraticCurveTo(700, 398, VW, 410); g.lineTo(VW, VH); g.lineTo(0, VH); g.fill();
+	write(g, 'MONTREAL', 427 - wide('MONTREAL', 72) / 2, 28, 72, 5, 0, 1);
+	write(g, 'DRIVE-IN', 427 - wide('DRIVE-IN', 52, 0.45) / 2, 124, 52, 4.500, 1, 0.3, 0.45);
+	g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '700 27px "Segoe UI", Arial, sans-serif';
+	g.fillText('Park here and press Y to watch', 427, 463);
+	g.fillStyle = '#28e8ff'; g.font = '600 17.500px "Segoe UI", Arial, sans-serif';
+	g.fillText('Movies and music by the sea', 427, 488);
+}
+function palm(g, x, y, h, lean) {
+	var i, a, n = 11, tx = x + lean, ty = y - h, len = h * 0.36;
+	g.strokeStyle = g.fillStyle = '#070314'; g.lineCap = 'round';
+	for (i = 0; i < 14; i++) { a = i / 13; g.lineWidth = 8 - a * 4; g.beginPath(); g.moveTo(x + lean * a * a, y - h * a); g.lineTo(x + lean * Math.min(1, a + 0.08) * Math.min(1, a + 0.08), y - h * Math.min(1, a + 0.08)); g.stroke(); }
+	for (i = 0; i < n; i++) {
+		a = Math.PI * (i / (n - 1)) * 1.180 - 0.28;
+		var ex = tx + Math.cos(a) * len, ey = ty - Math.sin(a) * len * 0.62 + len * 0.34, cx = tx + Math.cos(a) * len * 0.62, cy = ty - Math.sin(a) * len * 0.8 - len * 0.14;
+		g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(cx, cy, ex, ey); g.quadraticCurveTo(cx, cy + len * 0.24, tx, ty + 4); g.fill();
+	}
+}
+
+// ------------------------------------------------------------------ one YouTube video that runs by the server's clock
+// The same code is in cinema/index.html and ui/index.html. It starts together with the others, jumps to the right place when
+// it is more than about a second away from it, and nobody can stop it from here. While an advertisement runs, YouTube says
+// state -1 and that seeking is not allowed, and the time it tells is the time of the advertisement.
+
+function Film(place, told) {
+	var YT = 'https://www.youtube.com', f = { id: '' }, frame = null, up = false, vol = 60, lead = 0.5, listen, WAIT = [12000, 20000, 30000];
+
+	function say(name, args) { if (frame && up) frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: name, args: args || [] }), YT); }
+	function drop() {
+		clearInterval(listen);
+		if (frame) { frame.src = 'about:blank'; frame.parentNode.removeChild(frame); frame = null; }
+		up = false;
+	}
+	f.at = function () { return f.hold ? f.pos : (Date.now() - f.start) / 1000; }; // where the video has to be now, in seconds
+	f.volume = function (v) { v = Math.max(0, Math.min(100, Number(v) || 0)); if (v === vol) return; vol = v; say(v ? 'unMute' : 'mute'); say('setVolume', [v]); };
+	f.stop = function () { f.id = ''; drop(); };
+	// ms: how far it is, less than 0 = it starts soon
+	f.play = function (id, ms, hold) {
+		f.hold = !!hold; f.pos = ms / 1000; f.start = Date.now() - ms;
+		f.sought = 0; f.jumps = 0; f.aim = false; f.again = 0; f.alive = Date.now(); f.stuck = false;
+		if (id === f.id && !f.err) { f.asked = f.sent = 0; f.moves = f.moves && ms >= 0; return; } // no new page, so no new advertisement
+		f.id = id; f.real = f.sent = f.err = 0; f.moves = f.live = false;
+		load(ms);
+	};
+	function load(ms) {
+		var id = f.id, hold = f.hold;
+		drop();
+		f.state = -1; f.time = f.last = f.seen = f.asked = 0; f.waits = f.alive = Date.now(); f.ad = false;
+		frame = document.createElement('iframe');
+		frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+		frame.setAttribute('allow', 'autoplay; encrypted-media');
+		frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+		frame.title = 'YouTube video';
+		frame.onload = function () {
+			var n = 0;
+			clearInterval(listen);
+			listen = setInterval(function () { // until it answers
+				if (!frame || up || n++ > 80) return clearInterval(listen);
+				frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'film', channel: 'widget' }), YT);
+			}, 250);
+		};
+		frame.src = YT + '/embed/' + id + '?enablejsapi=1&controls=0&disablekb=1&fs=0&rel=0&iv_load_policy=3&playsinline=1' + (ms > -1500 && !hold ? '&autoplay=1' : '') +
+			(ms > 3000 ? '&start=' + Math.floor(ms / 1000 + (hold ? 0 : 2)) : '') + '&origin=' + encodeURIComponent(location.origin);
+		place.appendChild(frame);
+	}
+	// four times a second
+	f.tick = function () {
+		var t, off, d = Date.now();
+		if (!f.id || f.err) return;
+		if (f.hold || f.at() < 0 || f.state === 0 || f.real && f.at() > f.real - 5) { f.alive = d; f.stuck = false; }
+		else if (d - f.alive > (WAIT[f.again] || Infinity)) { // it hangs: load it again at the present place, at most three times
+			told('lag', 'state ' + f.state + (up ? '' : ' no answer') + ' at ' + Math.round(f.time) + ' of ' + Math.round(f.at()) + ', load ' + (++f.again));
+			return load(f.at() * 1000);
+		}
+		if (d - f.alive > 8000) f.stuck = true; // the page covers it until it moves
+		if (!up || f.ad) return;
+		if (!f.live && f.real && Math.abs(f.real - f.sent) > 1.5) { f.sent = Math.round(f.real); told('len', f.sent); }
+		t = f.at();
+		if (t < -0.8) { if (f.state === 1) say('pauseVideo'); return; } // a video needs about that long to begin
+		if (f.state !== 3) f.waits = d;
+		if (f.hold) {
+			if (d - f.asked < 1500) return;
+			f.asked = d;
+			if (f.state === 1) say('pauseVideo');
+			else if (!f.live && f.state !== 3 && (f.state !== 2 || Math.abs(f.time - t) > 1)) say('seekTo', [t, true]);
+			return;
+		}
+		if (f.state === 0) { if (f.real && t < f.real - 3 && d - f.asked > 3000) { f.asked = d; say('seekTo', [t, true]); say('playVideo'); } return; }
+		if (f.state !== 1 && f.state !== 3) { if (d - f.asked > 2500) { f.asked = d; say('playVideo'); } return; }
+		if (f.live) return; // a live stream is at the same place for everybody by itself
+		if (f.state === 3 && d - f.waits > 9000) { f.waits = f.sought = d; say('seekTo', [t + lead, true]); return; } // stuck: ask for the present place
+		if (f.state !== 1 || !f.seen) return;
+		off = t - f.time - (d - f.seen) / 1000;
+		if (f.aim && d - f.sought > 2500) { f.aim = false; lead = Math.max(0, Math.min(4, lead + off)); } // how long a jump takes here
+		if (Math.abs(off) > (f.jumps < 4 ? 1 : 4) && d - f.sought > 7000 && (!f.real || t < f.real - 3)) { f.sought = d; f.jumps++; f.aim = true; say('seekTo', [t + lead, true]); }
+	};
+	window.addEventListener('message', function (e) {
+		var d, i;
+		if (!frame || e.source !== frame.contentWindow || e.origin !== YT) return;
+		try { d = JSON.parse(e.data); } catch (x) { return; }
+		i = d.info;
+		if (!up) { up = true; clearInterval(listen); say(vol ? 'unMute' : 'mute'); say('setVolume', [vol]); }
+		if (d.event === 'onError') { if (!f.err) { f.err = Number(i) || 1; told('bad', f.err); } return; }
+		if (!i || typeof i !== 'object' || !/^(info|initial)Delivery$/.test(d.event)) return;
+		if (i.videoData && i.videoData.video_id && i.videoData.video_id !== f.id) return;
+		if (i.videoData && typeof i.videoData.isLive === 'boolean') f.live = i.videoData.isLive;
+		if (typeof i.playerState === 'number') f.state = i.playerState;
+		if (i.progressState) f.ad = i.progressState.allowSeeking === false;
+		if (f.state === 1) f.ad = false;
+		if (typeof i.currentTime === 'number') {
+			if (i.currentTime !== f.last && (f.state === 1 || f.ad)) { f.moves = true; f.alive = Date.now(); f.stuck = false; }
+			f.last = i.currentTime;
+			if (!f.ad) { f.time = i.currentTime; f.seen = Date.now(); }
+		}
+		if (typeof i.duration === 'number' && i.duration > 0) f.real = i.duration; // always of the video, also during an advertisement
+	});
+	return f;
+}
+
+// ------------------------------------------------------------------ the big screen
+
+var now = { id: '' }, film, el = {};
+function screen() {
+	el.tv = add('div', 'tv'); el.strip = add('div', 'strip');
+	el.strip.innerHTML = '<u></u><span id="what"></span><span id="then"></span>';
+	el.card = add('div', 'card');
+	el.card.innerHTML = '<small></small><b></b><em></em><div id="count"></div>';
+	el.bar = el.strip.querySelector('u'); el.what = document.getElementById('what'); el.then = document.getElementById('then'); el.count = document.getElementById('count');
+	film = Film(el.tv, function (what, n) { send('cin.' + what, now.id + '|' + n); });
+	idle();
+	setInterval(tick, 250);
+}
+function idle() {
+	now = { id: '' };
+	film.stop();
+	el.tv.hidden = el.strip.hidden = el.card.hidden = true;
+	picture();
+}
+function picture() { // drawn once for every size of the page, and only when it is needed
+	var c = document.getElementById('idle'), key = window.innerWidth + 'x' + window.innerHeight;
+	if (now.id) { if (c) c.hidden = true; return; }
+	if (c && c.size === key) { c.hidden = false; return; }
+	if (c) c.parentNode.removeChild(c);
+	beach();
+	c = document.getElementById('idle'); c.size = key;
+}
+function play(p) {
+	var ms = num(p[2]);
+	if (!/^[\w-]{11}$/.test(p[1])) return;
+	now = { id: p[1], len: num(p[3]), title: uni(p[4]) || 'YouTube video', hold: p[5] === '1' };
+	film.volume(p[6]);
+	film.play(now.id, ms, now.hold);
+	el.tv.hidden = el.strip.hidden = false;
+	if (!film.moves) el.card.hidden = false;
+	picture();
+	text(el.card.querySelector('b'), now.title);
+	text(el.what, now.title);
+	then();
+	tick();
+}
+function then() { text(el.then, (now.hold ? 'Paused' : el.next || '')); }
+function tick() {
+	var t, c;
+	if (!now.id) return;
+	film.tick();
+	t = film.at();
+	// the card stays until the picture moves, and comes back when it hangs
+	if (film.stuck) el.card.hidden = false;
+	if (!el.card.hidden) {
+		if (t >= 0 && !film.stuck && (film.moves || t > 14)) el.card.hidden = true;
+		else {
+			c = Math.ceil(-t);
+			text(el.card.querySelector('small'), c > 0 ? 'UP NEXT' : 'NOW SHOWING');
+			text(el.card.querySelector('em'), 'Montreal Drive-In at Santa Maria Beach');
+			text(el.count, c > 0 ? String(c) : '...');
+		}
+	}
+	c = film.real || now.len;
+	if (c && Date.now() - (now.drawn || 0) > 2000) { now.drawn = Date.now(); el.bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, t / c)).toFixed(3) + ')'; }
+}
+
+// ------------------------------------------------------------------ the floating sign
+
+function board() {
+	var g = sheet('back'), a, i, n, b, car, x;
+	a = g.createLinearGradient(0, 0, 0, VH); a.addColorStop(0, '#170a36'); a.addColorStop(1, '#0a0420');
+	g.fillStyle = a; g.fillRect(0, 0, VW, VH);
+	// the frame
+	b = new Path2D('M36 15H988A21 21 0 0 1 1009 36V238A21 21 0 0 1 988 259H36A21 21 0 0 1 15 238V36A21 21 0 0 1 36 15Z');
+	a = g.createLinearGradient(0, 0, VW, 0); for (i = 0; i <= 4; i++) a.addColorStop(i / 4, 'rgb(' + shade(i / 4) + ')');
+	g.strokeStyle = a; g.globalAlpha = 0.25; g.lineWidth = 11; g.stroke(b); g.globalAlpha = 1; g.lineWidth = 4; g.stroke(b);
+	write(g, 'MONTREAL', 54, 42, 72, 6, 0, 0.75);
+	write(g, 'DRIVE-IN', 54, 134, 64, 6, 0.95, 0.4, 0.652);
+	// a car in front of the screen
+	x = 690;
+	tube(g, new Path2D('M8 0H262A8 8 0 0 1 270 8V104A8 8 0 0 1 262 112H8A8 8 0 0 1 0 104V8A8 8 0 0 1 8 0Z'), x, 38, 1, shade(1), 5);
+	tube(g, new Path2D('M0 0V44L38 22Z'), x + 119, 60, 1, '255,205,92', 5);
+	g.fillStyle = '#120830'; g.fillRect(x + 40, 124, 190, 76);
+	car = new Path2D('M0 44V32C0 25 5 21 13 20L38 15L60 3C65 0 71 -1 78 -1H112C119 -1 125 1 130 5L146 17L168 21C175 23 178 27 178 33V44H162M126 44H53M17 44H0');
+	tube(g, car, x + 46, 146, 1, shade(0), 5);
+	for (i = 0; i < 2; i++) tube(g, new Path2D('M15 0A15 15 0 1 1 -15 0A15 15 0 1 1 15 0Z'), x + 46 + (i ? 144 : 35), 188, 1, shade(0), 4.500);
+	// the bulbs of the frame: two sets that take turns
+	el.bulbs = [sheet('b0'), sheet('b1')];
+	b = [];
+	for (i = 0, n = 34; i <= n; i++) { b.push([40 + i * (944 / n), 15]); }
+	for (i = 1; i < 8; i++) b.push([1009, 24 + i * 28.300]);
+	for (i = n; i >= 0; i--) b.push([40 + i * (944 / n), 259]);
+	for (i = 7; i > 0; i--) b.push([15, 24 + i * 28.300]);
+	b.forEach(function (p, k) { var q = el.bulbs[k % 2]; q.fillStyle = 'rgba(255,214,140,.32)'; q.beginPath(); q.arc(p[0], p[1], 8.500, 0, 7); q.fill(); q.fillStyle = '#fff3d6'; q.beginPath(); q.arc(p[0], p[1], 4, 0, 7); q.fill(); });
+	el.line = document.getElementById('line') || add('div', 'line');
+	box.appendChild(el.line);
+	words();
+}
+var turn = 0, lineTurn = 0;
+function words() {
+	var L = now.id ? [['NOW SHOWING', now.title], ['PARK & WATCH', 'Press Y in your car']] : [['PARK & WATCH', 'Press Y in your car'], ['SANTA MARIA BEACH', 'Movies and music by the sea']], l = L[lineTurn % 2];
+	if (!el.line) return;
+	el.line.innerHTML = '<i></i> <span></span>';
+	el.line.firstChild.textContent = l[0]; el.line.lastChild.textContent = '  ' + l[1];
+}
+function blink() {
+	turn++;
+	el.bulbs[turn % 2].canvas.style.visibility = 'visible'; el.bulbs[(turn + 1) % 2].canvas.style.visibility = 'hidden';
+	if (turn % 9 === 0) { lineTurn++; words(); }
+}
+function signBoard() { box.innerHTML = ''; board(); }
+
+// ------------------------------------------------------------------ start
+
+function fit() {
+	box.style.width = VW + 'px'; box.style.height = VH + 'px';
+	box.style.transform = 'scale(' + window.innerWidth / VW + ',' + window.innerHeight / VH + ')';
+	if (sign) signBoard(); else if (el.tv) picture();
+}
+function got(data) {
+	var p = String(data).split('|');
+	if (p[0] === 'play') { if (sign) { if (now.id !== p[1]) { now = { id: p[1], title: uni(p[4]) || 'YouTube video' }; lineTurn = 0; words(); } } else play(p); }
+	else if (p[0] === 'idle') { if (sign) { now = { id: '' }; words(); } else { if (now.id) idle(); film.volume(p[1]); } }
+	else if (p[0] === 'vol' && !sign) film.volume(p[1]);
+	else if (p[0] === 'next' && !sign) { el.next = p[1] ? 'Next: ' + uni(p[1]) + (num(p[2]) > 1 ? '  +' + (num(p[2]) - 1) : '') : ''; then(); }
+}
+window.addEventListener('resize', function () { clearTimeout(el.fit); el.fit = setTimeout(fit, 60); });
+if (!sign) screen();
+fit();
+if (sign) setInterval(blink, 550);
+if (window.cef && window.cef.on) window.cef.on('mfc:data', got);
+if (/demo/.test(hash)) { window.cinema = got; window.cinemaState = function () { return film; }; } else send('cin.on', sign ? 'g' : 's');
+})();
+</script>
+</body>
+</html>
