@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-JH4Y2w3V9nzFsq2xcZexqDcz0Ixn99KYCaugtXXKR0U='; frame-src https://www.youtube.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-/aexopcVQqAMhmK2eMTosdh3H8TSDu+IOqoMmQLhRAg='; frame-src https://www.youtube.com; media-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Montreal Drive-In</title>
 <!--
@@ -10,8 +10,9 @@
 	The game draws them on two boards: #s<number> is the big screen, #g<number> the floating sign.
 	The boards are not square but their pictures are, so everything is laid out in the shape of the board and squeezed.
 	Server to page (event mfc:data): play|video|milliseconds since it started (less than 0: starts soon)|seconds long or 0|
-	title|1 = paused|volume, idle|volume, vol|volume, next|title|how many wait. In titles letters like ñ are %C3%B1.
-	Page to server (event mfp:action): <number>|cin.on, cin.len|video|seconds, cin.bad|video|YouTube's error code, cin.lag|video|what hangs.
+	title|1 = paused|volume, file|video|link (before play, when the video is a file: its id is file.000012), idle|volume, vol|volume, next|title|how many wait. In titles letters like ñ are %C3%B1.
+	Page to server (event mfp:action): <number>|cin.on, cin.len|video|seconds, cin.bad|video|YouTube's error code, cin.lag|video|what hangs,
+	cin.see|what the page looks like, for the server's log, cin.back|0 when the player comes back to the game.
 	Only the server decides what runs and where in it: the page follows its clock.
 	After a change of the script: node seal-phone.cjs
 	Developed by astin.ph
@@ -24,7 +25,7 @@ html, body { margin: 0; height: 100%; background: #090414; overflow: hidden; }
 
 /* the big screen */
 #tv { position: absolute; left: 0; top: 0; width: 854px; height: 480px; background: #000; }
-#tv iframe { width: 100%; height: 100%; border: 0; display: block; }
+#tv iframe, #tv video { width: 100%; height: 100%; border: 0; display: block; background: #000; }
 #strip { position: absolute; left: 0; top: 480px; width: 854px; height: 20px; background: #0c0620; font-size: 12.500px; line-height: 19px; font-weight: 600; white-space: nowrap; }
 #strip u { position: absolute; left: 0; top: 0; height: 2px; width: 854px; background: linear-gradient(90deg, #28e8ff, #965cff, #f630ff); transform-origin: 0 0; transform: scaleX(0); }
 #strip span { position: absolute; top: 1px; overflow: hidden; text-overflow: ellipsis; }
@@ -252,6 +253,92 @@ function Film(place, told) {
 	return f;
 }
 
+// ------------------------------------------------------------------ one video file that runs by the server's clock
+// The same code is in cinema/index.html and ui/index.html. From outside it is used like Film, but for a direct link to an MP4 or
+// WebM file, which the browser plays by itself. A small difference to the server's time is made up by playing a little faster or
+// slower, a big one with a jump.
+
+function Reel(place, told) {
+	var f = { id: '', ad: false }, v = null, vol = 60, lead = 0.3, WAIT = [15000, 25000, 40000];
+
+	function drop() {
+		if (!v) return;
+		v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); // or it goes on loading
+		v.parentNode.removeChild(v); v = null;
+	}
+	function sound() { if (v) { v.volume = vol / 100; v.muted = !vol; } }
+	function jump(t) { f.sought = Date.now(); f.aim = true; v.playbackRate = 1; v.currentTime = Math.max(0, t); }
+	f.at = function () { return f.hold ? f.pos : (Date.now() - f.start) / 1000; };
+	f.volume = function (n) { vol = Math.max(0, Math.min(100, Number(n) || 0)); sound(); };
+	f.stop = function () { f.id = ''; drop(); };
+	f.play = function (id, ms, hold, url) {
+		f.hold = !!hold; f.pos = ms / 1000; f.start = Date.now() - ms;
+		f.sought = 0; f.jumps = 0; f.aim = false; f.again = 0; f.alive = Date.now(); f.stuck = false; f.why = '';
+		if (v && id === f.id && url === f.url && !f.err) { f.moves = f.moves && ms >= 0; return; }
+		f.id = id; f.url = url; f.real = f.sent = 0; f.moves = false; f.fails = 0;
+		load();
+	};
+	function load() {
+		drop();
+		f.state = -1; f.time = f.asked = f.err = 0; f.alive = Date.now();
+		v = document.createElement('video');
+		v.preload = 'auto'; v.setAttribute('playsinline', ''); v.disableRemotePlayback = true;
+		v.onerror = function () {
+			var n = v.error ? v.error.code : 0;
+			if (n < 3) return; // the connection broke: tick() loads it again
+			f.err = n; f.failed = Date.now(); f.stuck = true; f.why = 'This video file does not open here';
+			if (++f.fails === 3) told('bad', n); // the server may skip the film for everybody then, so not for a short break
+		};
+		sound();
+		v.src = f.url;
+		place.appendChild(v);
+	}
+	// four times a second
+	f.tick = function () {
+		var t, off, d = Date.now();
+		if (!f.id || !v) return;
+		if (f.err) { // perhaps only the internet was gone: the card stays until it really moves
+			if (d - f.failed > (f.fails < 2 ? 4000 : f.fails < 3 ? 8000 : 20000)) load();
+			return;
+		}
+		if (v.duration > 0 && v.duration < Infinity) f.real = v.duration;
+		if (f.real && Math.abs(f.real - f.sent) > 1.5) { f.sent = Math.round(f.real); told('len', f.sent); }
+		f.state = v.ended ? 0 : v.readyState < 1 ? -1 : v.readyState < 3 || v.seeking ? 3 : v.paused ? 2 : 1;
+		if (v.currentTime !== f.time) {
+			if (f.state === 1) { f.moves = true; f.alive = d; f.stuck = false; f.why = ''; f.fails = 0; }
+			f.time = v.currentTime;
+		}
+		t = f.at();
+		if (t < 0 || f.state === 0 || f.real && t > f.real - 5 || f.hold && f.state === 2) { f.alive = d; f.stuck = false; }
+		else if (d - f.alive > (WAIT[f.again] || 40000)) { // it hangs: load it again at the present place, until it comes back
+			if (++f.again <= 3) told('lag', 'file ' + f.state + ' at ' + Math.round(f.time) + ' of ' + Math.round(t) + ', load ' + f.again);
+			return load();
+		}
+		if (d - f.alive > 8000) { f.stuck = true; f.why = 'The video file loads slowly'; }
+		if (f.state === -1) return; // nothing of it is here yet
+		if (f.hold || t < 0) {
+			if (!v.paused) v.pause();
+			t = Math.max(0, f.real ? Math.min(t, f.real - 0.2) : t);
+			if (!v.seeking && Math.abs(v.currentTime - t) > 0.3 && d - f.sought > 1000) { jump(t); f.aim = false; }
+			if (f.hold && f.state === 2) f.moves = true; // the picture where it was stopped
+			return;
+		}
+		if (f.real && t >= f.real - 0.5) return; // it is over in a moment
+		if (v.paused) {
+			if (!v.seeking && Math.abs(v.currentTime - t) > 1 && d - f.sought > 5000) jump(t + lead);
+			if (d - f.asked > 1000) { f.asked = d; off = v.play(); if (off) off.catch(function () {}); }
+			return;
+		}
+		if (f.state !== 1) return;
+		off = t - v.currentTime;
+		if (f.aim) { f.aim = false; lead = Math.max(0, Math.min(6, lead + off)); } // how long a jump takes here
+		if (Math.abs(off) > (f.jumps < 4 ? 3 : 12)) { if (d - f.sought > 7000) { f.jumps++; jump(t + lead); } }
+		else if (Math.abs(off) > 0.4) v.playbackRate = off > 0 ? 1.06 : 0.94;
+		else if (Math.abs(off) < 0.1 && v.playbackRate !== 1) v.playbackRate = 1;
+	};
+	return f;
+}
+
 // ------------------------------------------------------------------ the big screen
 
 var now = { id: '' }, film, el = {};
@@ -261,7 +348,8 @@ function screen() {
 	el.card = add('div', 'card');
 	el.card.innerHTML = '<small></small><b></b><em></em><div id="count"></div>';
 	el.bar = el.strip.querySelector('u'); el.what = document.getElementById('what'); el.then = document.getElementById('then'); el.count = document.getElementById('count');
-	film = Film(el.tv, function (what, n) { send('cin.' + what, now.id + '|' + n); });
+	el.films = [Film, Reel].map(function (make) { return make(el.tv, function (what, n) { send('cin.' + what, now.id + '|' + n); }); });
+	film = el.films[0];
 	idle();
 	setInterval(tick, 250);
 }
@@ -280,11 +368,14 @@ function picture() { // drawn once for every size of the page, and only when it 
 	c = document.getElementById('idle'); c.size = key;
 }
 function play(p) {
-	var ms = num(p[2]);
-	if (!/^[\w-]{11}$/.test(p[1])) return;
-	now = { id: p[1], len: num(p[3]), title: uni(p[4]) || 'YouTube video', hold: p[5] === '1' };
+	var ms = num(p[2]), file = p[1].charAt(4) === '.', url = file && el.link && el.link[0] === p[1] ? el.link[1] : '', kind = el.films[file ? 1 : 0];
+	if (file ? !url : !/^[\w-]{11}$/.test(p[1])) return;
+	if (film !== kind) { film.stop(); film = kind; }
+	if (film.id === p[1] && (film.stuck || film.again)) film.stop(); // the old player hangs: a new one
+	[4000, 15000, 50000].forEach(function (n, i) { clearTimeout(el['see' + i]); el['see' + i] = setTimeout(function () { see('play'); }, Math.max(0, -ms) + n); });
+	now = { id: p[1], len: num(p[3]), title: uni(p[4]) || 'Video', hold: p[5] === '1' };
 	film.volume(p[6]);
-	film.play(now.id, ms, now.hold);
+	film.play(now.id, ms, now.hold, url);
 	el.tv.hidden = el.strip.hidden = false;
 	if (!film.moves) el.card.hidden = false;
 	picture();
@@ -306,7 +397,7 @@ function tick() {
 		else {
 			c = Math.ceil(-t);
 			text(el.card.querySelector('small'), c > 0 ? 'UP NEXT' : 'NOW SHOWING');
-			text(el.card.querySelector('em'), 'Montreal Drive-In at Santa Maria Beach');
+			text(el.card.querySelector('em'), film.stuck && t > 0 ? film.why || 'YouTube stopped sending this video to the PC client' : 'Montreal Drive-In at Santa Maria Beach');
 			text(el.count, c > 0 ? String(c) : el.calm ? '\u266a' : '...');
 		}
 	}
@@ -450,6 +541,7 @@ function fit() {
 	box.style.width = VW + 'px'; box.style.height = VH + 'px';
 	box.style.transform = 'scale(' + window.innerWidth / VW + ',' + window.innerHeight / VH + ')';
 	if (sign) signBoard(); else if (el.tv) picture();
+	if (window.innerWidth > 9 && !el.told) { el.told = true; see('size'); }
 }
 function still(on) {
 	el.calm = on;
@@ -466,20 +558,37 @@ function count() {
 	setTimeout(function () {
 		el.counts = false;
 		if (Date.now() - end > 1000) return; // the whole PC stood still, for example while it was loading
-		el.slow = n < 30;
+		el.slow = n < 8; // the pages share the game's time, so 15 to 30 is normal
 		if (el.slow && el.mode === '2') still(true);
 	}, 1000);
 }
+// How the page is doing, for the server's log: size, seen or not, pictures in a second, the player, the card, the phone.
+function see(why) {
+	var n = 0, end = Date.now() + 1000;
+	(function next() { n++; if (Date.now() < end) requestAnimationFrame(next); })();
+	setTimeout(function () {
+		send('cin.see', [why, window.innerWidth + 'x' + window.innerHeight, document.visibilityState, n + '/s', sign ? '-' : film.id ? film.state + ' at ' + Math.round(film.time || 0) : 'idle', sign ? '-' : el.card.hidden ? 'video' : 'card', el.calm ? 'still' : 'moves'].join(' '));
+	}, 1050);
+}
+// The game hides every page while the player is away, and the browser may then throw away the picture of this one for good:
+// it goes on, but the game gets nothing new. Only a new page helps, so the server is told.
+document.addEventListener('visibilitychange', function () {
+	if (document.visibilityState === 'hidden') el.away = true;
+	else if (el.away) { el.away = false; if (!sign) send('cin.back', 0); }
+});
 function got(data) {
 	var p = String(data).split('|');
-	if (p[0] === 'play') { if (sign) { if (now.id !== p[1]) { now = { id: p[1], title: uni(p[4]) || 'YouTube video' }; lineTurn = 0; words(); } } else play(p); }
+	if (p[0] === 'play') { if (sign) { if (now.id !== p[1]) { now = { id: p[1], title: uni(p[4]) || 'Video' }; lineTurn = 0; words(); } } else play(p); }
 	else if (p[0] === 'idle') { if (sign) { now = { id: '' }; words(); } else { if (now.id) idle(); film.volume(p[1]); } }
 	else if (p[0] === 'calm') { // room for the phone on a slow PC: a still picture, and the sound goes on
 		el.mode = p[1];
 		still(p[1] === '1' || p[1] === '2' && (sign || el.slow));
 		if (p[1] === '2' && !el.calm) count();
+		if (!sign && el.known) see('calm' + p[1]);
+		el.known = true;
 	}
 	else if (p[0] === 'vol' && !sign) film.volume(p[1]);
+	else if (p[0] === 'file' && !sign) el.link = [p[1], p.slice(2).join('|')];
 	else if (p[0] === 'next' && !sign) { el.next = p[1] ? 'Next: ' + uni(p[1]) + (num(p[2]) > 1 ? '  +' + (num(p[2]) - 1) : '') : ''; then(); }
 }
 window.addEventListener('resize', function () { clearTimeout(el.fit); el.fit = setTimeout(sized, 60); });
