@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-ivD+7Cmk/87PO/juZ5g047HMVxcU4qloi4U+6sPQ21U='; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>VIATIN</title>
+<!--
+	The two pages of the restaurant VIATIN in Los Santos, for PC players with Montreal Files.
+	The game draws them on objects: #n<number> is the floating name over the entrance, #m<number> the screens over the counter and
+	on the kiosks. Both boards are not square but their pictures are, and the screens stand on their side, so everything is laid out
+	in the shape of the board and then turned and squeezed (fit).
+	Server to page (event mfv:data): shop|1 = open|the nine prices of the business, calm|1 = stand still.
+	Page to server (event mfp:action): <number>|v.on| when it can show something.
+	The gamemode side is include/montreal_files/mf_viatin.pwn. To look at it without the game: #demo-n and #demo-m.
+	After a change of the script: node seal-phone.cjs
+	Developed by astin.ph
+-->
+<style>
+html, body { margin: 0; height: 100%; background: #0b080f; overflow: hidden; }
+#box { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #fff; background: #0b080f; }
+#box svg { display: block; overflow: visible; }
+.a { position: absolute; }
+/* own layers: only their strength changes, so nothing has to be drawn again */
+.lit { position: absolute; left: 0; top: 0; will-change: opacity; }
+/* the name over the entrance: 1024 x 494 */
+#sky { left: 0; top: 0; width: 1024px; height: 494px; background: radial-gradient(ellipse at 50% 42%, #34102f 0, #150a18 58%, #0a070d 100%); }
+#sub { left: 0; top: 318px; width: 1024px; text-align: center; font-size: 45px; line-height: 54px; font-weight: 600; letter-spacing: 17px; text-indent: 17px; color: #d9fbff; text-shadow: 0 0 9px #28d8ff, 0 0 26px rgba(40, 216, 255, .75); }
+#row { left: 92px; top: 398px; width: 840px; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 600; white-space: nowrap; }
+#row b { flex: none; margin-right: 22px; padding: 0 20px; height: 44px; line-height: 42px; border-radius: 9px; background: #33e08a; color: #06210f; font-weight: 800; letter-spacing: 2px; }
+#row b.no { background: #ff4a5c; color: #fff; }
+#row span { will-change: opacity; transition: opacity .3s; }
+/* the screens: 448 x 896 */
+#menu, #dish { left: 0; top: 0; width: 448px; height: 790px; will-change: transform; transition: transform .45s cubic-bezier(.2, .8, .3, 1); }
+#menu { background: linear-gradient(#170b1a, #0b080f 40%); }
+#menu .logo { left: 64px; top: 26px; }
+.it { position: absolute; left: 16px; width: 416px; height: 70px; border-radius: 14px; }
+.it svg { position: absolute; left: 6px; top: 5px; width: 60px; height: 60px; }
+.it b { position: absolute; left: 78px; top: 11px; font-size: 34px; line-height: 46px; font-weight: 700; letter-spacing: -.5px; }
+.it i { position: absolute; right: 12px; top: 11px; font-size: 35px; line-height: 46px; font-weight: 800; font-style: normal; color: #4be6ff; }
+.it.on { background: linear-gradient(90deg, rgba(255, 64, 208, .55), rgba(255, 64, 208, .1)); }
+#dish { background: radial-gradient(circle at 50% 43%, #ff5cd6 0, #a41b86 34%, #3a0b36 66%, #170b1a 100%); text-align: center; transform: translateX(448px); }
+#dish small { position: absolute; left: 0; width: 448px; top: 42px; font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: 8px; color: #ffe3f8; }
+#dish svg { position: absolute; left: 44px; top: 120px; width: 360px; height: 360px; }
+#dish b { position: absolute; left: 0; width: 448px; top: 508px; font-size: 62px; line-height: 70px; font-weight: 800; letter-spacing: -1px; }
+#dish i { position: absolute; left: 104px; width: 240px; top: 610px; height: 104px; line-height: 98px; border-radius: 52px; background: #fff; color: #b3128f; font-size: 66px; font-weight: 800; font-style: normal; }
+#how { left: 0; top: 790px; width: 448px; height: 106px; background: #ff40d0; text-align: center; font-size: 35px; line-height: 42px; font-weight: 800; padding-top: 10px; box-sizing: border-box; }
+#how em { display: block; font-style: normal; color: #2b0524; }
+#how.no { background: #c9304a; }
+</style>
+</head>
+<body>
+<div id="box"></div>
+<script>
+(function () {
+'use strict';
+var hash = String(location.hash || ''), demo = /demo/.test(hash), sign = /^#(n|demo-n)/.test(hash), session = hash.replace(/[^0-9]/g, '');
+var VW = sign ? 1024 : 448, VH = sign ? 494 : 896;
+var box = document.getElementById('box'), el = {}, calm = false, open = true, size = '';
+var NAME = ['Water', 'Sprunk', 'Kid Meal', 'Medium Meal', 'Big Meal', 'Burger', 'Chicken', 'Pizza', 'Burger Steak'], price = [100, 125, 150, 225, 275, 160, 190, 240, 210];
+var BUR = '<path fill="#d98230" d="M10 47h44v3c0 4-3 6-7 6H17c-4 0-7-2-7-6z"/><rect x="8" y="38" width="48" height="9" rx="4.500" fill="#6b3a1e"/><path fill="#ffc93c" d="M11 37h42l-8 7-7-4-7 5-8-5-5 3z"/><path fill="#63b94b" d="M8 31h48c1 4-2 6-5 5-3 3-6 3-9 0-3 3-7 3-10 0-3 3-7 3-10 0-3 3-6 3-9 0-3 1-6-1-5-5z"/><path fill="#e8973a" d="M9 31C9 17 20 10 32 10s23 7 23 21z"/><path fill="#f7bd70" d="M14 25c3-8 10-11 17-11 4 0 8 1 11 3-10-1-20 1-28 8z"/><path stroke="#fde9c4" stroke-width="2.200" stroke-linecap="round" d="M27 19l2 1M37 17l2 1M45 23l2 1M33 25l2 1M22 26l2 0"/>',
+	CUP = '<path fill="#ff40d0" d="M13 9l3-10 5-1 1 2-4 1-2 8z"/><path fill="#fff" d="M2 14h22l-3 38H5z"/><path fill="#ff40d0" d="M2.800 24h20.400l-1 13H3.800z"/><rect y="9" width="26" height="6" rx="2" fill="#dfe5f1"/>',
+	FRY = '<path stroke="#ffd257" stroke-width="4.200" d="M4 22V7M9 22V2M14 22V5M19 22V1M23 22V8"/><path stroke="#f2b632" stroke-width="1" d="M6.500 22V7M11.500 22V3M16.500 22V5"/><path fill="#e8343f" d="M0 15c8 6 18 6 26 0l-3 27H3z"/><path fill="#ffc93c" d="M8 28l5-5 5 5-5 5z"/>';
+// drawn for this page; the order is that of the prices of the business
+var FOOD = [
+	'<rect x="26" y="5" width="12" height="7" rx="1.500" fill="#2f7ff0"/><path fill="#d6efff" d="M26 13h12v4c0 3 6 5 6 11v26c0 3-2 4-4 4H24c-2 0-4-1-4-4V28c0-6 6-8 6-11z"/><path fill="#74c8ff" d="M20 29h24v25c0 3-2 4-4 4H24c-2 0-4-1-4-4z"/><path fill="#2f7ff0" d="M20 35h24v13H20z"/><path stroke="#fff" stroke-width="2.200" stroke-linecap="round" fill="none" d="M23.500 43c3-4 5 2.500 8.500-1s5 2.500 8.500-1"/>',
+	'<path fill="#2aa347" d="M20 13h24l3 5v34l-3 6H20l-3-6V18z"/><path fill="#48c765" d="M20 13h6v45h-6l-3-6V18z"/><path fill="#ffe14a" d="M17 42l30-18v11L17 53z"/><path fill="#fff" d="M28 30l6-4 1 6 5-1-9 11 1-7-6 2z"/><rect x="20" y="8" width="24" height="5.500" rx="2" fill="#cfd6dd"/><path stroke="#8d97a3" stroke-width="2" d="M28 9h8"/>',
+	'<path stroke="#ffc93c" stroke-width="4.500" fill="none" d="M23 26c0-19 18-19 18 0"/><path fill="#ff4d9d" d="M13 25h38l3 33H10z"/><path fill="#ff86bd" d="M13 25h38l1 8H12z"/><circle cx="25" cy="42" r="2.600" fill="#fff"/><circle cx="39" cy="42" r="2.600" fill="#fff"/><path stroke="#fff" stroke-width="2.800" stroke-linecap="round" fill="none" d="M23 48c4 6 14 6 18 0"/>',
+	'<g transform="translate(-1 20) scale(.68)">' + BUR + '</g><g transform="translate(37 7)">' + CUP + '</g>',
+	'<g transform="translate(17 6) scale(.95)">' + FRY + '</g><g transform="translate(41 13) scale(.82)">' + CUP + '</g><g transform="translate(-3 22) scale(.68)">' + BUR + '</g>',
+	BUR,
+	'<path fill="#fff4df" d="M22 40L12 50c-2-2-6-1-6 2 0 2 2 3 4 3 0 2 1 4 3 4 3 0 4-4 2-6l11-9z"/><path fill="#b9661f" d="M40 7c12 1 18 12 15 22-3 11-14 16-23 16-4 0-6 2-8 4l-7-7c3-3 4-5 4-9 0-10 5-27 19-26z"/><path fill="#dc8b3a" d="M39 9c11 1 15 10 13 18-3 9-12 13-20 13-7 0-9-4-8-10C25 19 30 9 39 9z"/><path fill="#f2b469" d="M38 13c-8 1-11 8-11 15 4-7 9-11 17-12-1-2-3-3-6-3z"/>',
+	'<path fill="#c9762b" d="M7 17C20 5 44 5 57 17l-3 8H10z"/><path fill="#e79a4b" d="M9 16C21 6 43 6 55 16l-1 3C42 11 22 11 10 19z"/><path fill="#ffcf4d" d="M10.500 23c13-8 30-8 43 0L33 59c-1 2-2 2-3 0z"/><circle cx="25" cy="27" r="5" fill="#d8402f"/><circle cx="41" cy="28" r="5" fill="#d8402f"/><circle cx="32" cy="42" r="4.500" fill="#d8402f"/><path stroke="#4f9d3a" stroke-width="2.200" stroke-linecap="round" d="M33 23l3 2M29 35l-3 2M38 37l2-2"/>',
+	'<ellipse cx="32" cy="43" rx="29" ry="14" fill="#cfd6e6"/><ellipse cx="32" cy="41" rx="28" ry="13" fill="#fff"/><path fill="#f7f6ec" stroke="#dcdccb" d="M33 39c0-11 5-17 11-17s11 6 11 17c-5 4-17 4-22 0z"/><path fill="#5f3216" d="M9 39c0-6 7-10 15-10s15 4 15 10-7 9-15 9-15-3-15-9z"/><path fill="#9a5a27" d="M9 37c1-6 8-9 15-9s14 3 15 9c-2 4-5 0-7 4s-5 1-7 0-5 4-8 0-6 0-8-4z"/><path stroke="#c98b52" stroke-width="2" stroke-linecap="round" fill="none" d="M15 34c3-3 8-4 12-3"/><path stroke="#b9c2d6" stroke-width="2" stroke-linecap="round" fill="none" d="M20 22c-3-4 3-6 0-10M29 22c-3-4 3-6 0-10"/>'
+];
+function send(action, body) {
+	var data = session + '|' + action + '|' + (body === undefined ? '' : body);
+	if (window.cef && window.cef.emit) window.cef.emit('mfp:action', data);
+}
+function add(tag, id, html, inside) {
+	var e = document.createElement(tag);
+	if (id) e.id = id;
+	e.className = 'a';
+	if (html) e.innerHTML = html; // only texts of this page
+	(inside || box).appendChild(e);
+	return e;
+}
+function money(n) { return '$' + String(n).replace(/(\d)(?=(\d{3})+$)/g, '$1,'); }
+function food(i) { return '<svg viewBox="0 0 64 64">' + FOOD[i] + '</svg>'; }
+
+// ------------------------------------------------------------------ neon
+
+// V I A T I N, each letter in a box 150 high: where it begins, and its lines
+var WORD = [[0, 'M6 8L50 142L94 8'], [122, 'M18 8V142'], [180, 'M6 142L50 8L94 142M25 97H75'], [300, 'M6 8H94M50 8V142'], [422, 'M18 8V142'], [484, 'M10 142V8L84 142V8']], WIDE = 578;
+function tube(d, color, w, dark) {
+	var s = dark ? [[w, dark, 1]] : [[w * 5.2, color, .06], [w * 4.1, color, .08], [w * 3.1, color, .11], [w * 2.3, color, .18], [w * 1.6, color, .4], [w, color, 1], [w * .42, '#fff4fd', 1]];
+	return s.map(function (l) { return '<path fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="' + l[1] + '" stroke-opacity="' + l[2] + '" stroke-width="' + l[0].toFixed(1) + '" d="' + d + '"/>'; }).join('');
+}
+function svg(w, h, inner) { return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + inner + '</svg>'; }
+function letter(l, x, y, k, color, dark) { return '<g transform="translate(' + (x + l[0] * k).toFixed(1) + ' ' + y + ') scale(' + k + ')">' + tube(l[1], color, 11, dark) + '</g>'; }
+function lamp(inner) { var e = add('div', '', svg(1024, 494, inner)); e.className = 'lit'; return { e: e, v: 1 }; }
+function light(l, v) { v = Math.round(v * 20) / 20; if (l.v !== v) { l.v = v; l.e.style.opacity = v; } }
+
+// ------------------------------------------------------------------ the name over the entrance
+
+var FLICKER = [1, .1, .75, .05, 1, .3, .9, .2, 1], TEXT = ['Burgers, chicken and pizza', 'Dine in or take out', 'Order at the kiosks inside'], letters, frame, born = Date.now(), last = 0, turn = 0, pace = 70;
+function board() {
+	var k = 1.36, x = (1024 - WIDE * k) / 2 + 4, y = 76, i, edge = 'M44 20H980A24 24 0 0 1 1004 44V450A24 24 0 0 1 980 474H44A24 24 0 0 1 20 450V44A24 24 0 0 1 44 20Z';
+	var hops = ['M44 20H980A24 24 0 0 1 1004 44V240', 'M1004 240V450A24 24 0 0 1 980 474H512', 'M512 474H44A24 24 0 0 1 20 450V240', 'M20 240V44A24 24 0 0 1 44 20H512'];
+	add('div', 'sky', svg(1024, 494, tube(edge, '', 7, '#15424c') + WORD.map(function (l) { return letter(l, x, y, k, '', '#4a1c40'); }).join('')));
+	frame = hops.map(function (d) { return lamp(tube(d, '#28d8ff', 7)); });
+	letters = WORD.map(function (l) { return lamp(letter(l, x, y, k, '#ff40d0')); });
+	el.sub = add('div', 'sub', 'MODERN KITCHEN');
+	el.row = add('div', 'row', '<b></b><span></span>');
+	say();
+}
+function say() {
+	var b = el.row.firstChild;
+	b.textContent = open ? 'OPEN' : 'CLOSED'; b.className = open ? '' : 'no';
+	el.row.lastChild.textContent = open ? TEXT[turn % TEXT.length] : 'We are back soon';
+}
+function strike(n) { return n < 0 ? 0 : FLICKER[Math.min(8, Math.floor(n))]; }
+var LOOP = 18;
+function glow() {
+	var d = Date.now(), t, i, v, late;
+	setTimeout(glow, pace);
+	late = d - (last || d); last = d;
+	if (calm) return;
+	// a game that has no time gets fewer pictures from the sign
+	el.late = (el.late || 0) * .92 + (late > pace * 1.7 ? .08 : 0);
+	if (el.late > .5 && pace < 280) { pace *= 2; el.late = 0; }
+	t = ((d - born) / 1000) % LOOP;
+	for (i = 0; i < 6; i++) {
+		v = strike((t - .4 - i * .26) / .07);
+		if (v === 1 && t > 3.2) v = .9 + .1 * Math.cos(Math.max(-3.14, Math.min(3.14, (t * 5 - i) % 17 - 6)));
+		if (t > LOOP - 1.5) v = Math.floor((t - LOOP + 1.5) / .22) % 2 ? 1 : .1; // all together, then dark
+		if (t > LOOP - .3) v = 0;
+		light(letters[i], v);
+	}
+	for (i = 0; i < 4; i++) light(frame[i], t < 2.2 ? (t * 3 > i + 1 ? 1 : 0) : .35 + .65 * Math.max(0, Math.cos(t * 1.9 - i * 1.57)));
+	i = Math.floor((d - born) / 4500);
+	if (i !== turn) { turn = i; el.row.lastChild.style.opacity = 0; setTimeout(function () { say(); el.row.lastChild.style.opacity = 1; }, 320); }
+}
+function steady() { letters.concat(frame).forEach(function (l) { light(l, 1); }); }
+
+// ------------------------------------------------------------------ the screens inside
+
+function screens() {
+	var k = .54, html = '';
+	el.menu = add('div', 'menu');
+	html = '<div class="a logo">' + svg(330, 96, WORD.map(function (l) { return letter(l, 4, 6, k, '#ff40d0'); }).join('')) + '</div>';
+	NAME.forEach(function (n, i) { html += '<div class="it" style="top:' + (136 + i * 72) + 'px">' + food(i) + '<b>' + n + '</b><i></i></div>'; });
+	el.menu.innerHTML = html;
+	el.rows = el.menu.querySelectorAll('.it');
+	el.dish = add('div', 'dish', '<small>TRY OUR</small>' + food(5) + '<b></b><i></i>');
+	el.how = add('div', 'how');
+	prices();
+	step();
+}
+function prices() {
+	var i;
+	if (sign) return say();
+	for (i = 0; i < 9; i++) el.rows[i].lastChild.textContent = money(price[i]);
+	el.how.className = open ? 'a' : 'a no';
+	el.how.innerHTML = open ? 'ORDER AT A KIOSK<em>PRESS Y</em>' : 'CLOSED<em>WE ARE BACK SOON</em>';
+	dish();
+}
+// one dish large, then the whole menu with a light that goes down
+var at = -1, big = 5;
+function dish() { el.dish.querySelector('svg').innerHTML = FOOD[big]; el.dish.querySelector('b').textContent = NAME[big]; el.dish.querySelector('i').textContent = money(price[big]); }
+function step() {
+	setTimeout(step, at >= 9 ? 4500 : 1300);
+	if (calm) return;
+	if (at >= 0 && at < 9) el.rows[at].className = 'it';
+	at++;
+	if (at > 9) { at = 0; big = big === 8 ? 2 : big + 1; }
+	if (at < 9) el.rows[at].className = 'it on';
+	if (at === 0) { el.menu.style.transform = ''; el.dish.style.transform = ''; setTimeout(dish, 600); }
+	if (at === 9) { el.menu.style.transform = 'translateX(-448px)'; el.dish.style.transform = 'translateX(0)'; }
+}
+
+// ------------------------------------------------------------------ start
+
+// The page gets the size of the board only when the player sees it for the first time.
+function fit() {
+	var w = window.innerWidth, h = window.innerHeight;
+	if (size === w + 'x' + h || !w || !h) return;
+	size = w + 'x' + h;
+	box.style.width = VW + 'px'; box.style.height = VH + 'px';
+	if (sign) box.style.transform = 'scale(' + w / VW + ',' + h / VH + ')';
+	else if (/demo-m-flat/.test(hash)) box.style.transform = 'scale(' + Math.min(w / VW, h / VH) + ')';
+	else box.style.transform = 'matrix(0,' + -h / VW + ',' + w / VH + ',0,0,' + h + ')'; // the screens stand on their side
+}
+function got(data) {
+	var p = String(data).split('|'), i, n;
+	if (p[0] === 'shop') {
+		open = p[1] === '1';
+		for (i = 0; i < 9; i++) { n = Math.round(Number(p[i + 2])); if (n >= 0) price[i] = n; }
+		prices();
+	}
+	else if (p[0] === 'calm') { calm = p[1] === '1'; if (calm && sign) steady(); }
+}
+if (sign) board(); else screens();
+fit();
+setInterval(fit, 1000);
+window.addEventListener('resize', fit);
+if (sign) glow();
+if (window.cef && window.cef.on) window.cef.on('mfv:data', got);
+if (demo) window.viatin = got; else send('v.on');
+})();
+</script>
+</body>
+</html>

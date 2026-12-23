@@ -8,7 +8,7 @@
  money, and the app icons belong to their owners.
 
  The gamemode side is include/montreal_files/mf_ui.pwn (page, HUD, camera), mf_phone*.pwn (the phone's apps) and
- mf_cinema.pwn (the Cinema app, and the drive-in's video on phones).
+ mf_cinema.pwn (the Cinema app, and the drive-in's video on phones) and mf_viatin.pwn (the kiosk of the restaurant).
  After changing the script below, run
    node seal-phone.cjs
  (one folder up): it puts the script's hash in the policy line. Without it the page stays empty.
@@ -17,7 +17,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-K3IEbsR5JajeFDpZhEuRBXF53upTTzI04GwfF1t/DXI='; img-src data: https://i.ytimg.com; frame-src https://www.youtube.com; media-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-BuEwtuUS3qeHGfOeq7XblHvMipygKjNM+Mq+MWS3eeg='; img-src data: https://i.ytimg.com; frame-src https://www.youtube.com; media-src https:; base-uri 'none'; form-action 'none'">
 <title>Montreal RP</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -493,11 +493,66 @@ textarea{display:block;width:100%;resize:none;height:6rem;padding:.2rem;-webkit-
 .cline{position:relative;height:1.3rem}
 .cline:before{content:"";position:absolute;left:0;right:0;top:.5rem;height:.3rem;border-radius:.2rem;background:rgba(125,138,170,.35)}
 .cline u{position:absolute;left:0;top:.5rem;width:0;height:.3rem;border-radius:.2rem;background:linear-gradient(90deg,#28e8ff,#f630ff)}
-.staff .cline{cursor:pointer}
 .cin0 .times{padding:0}
 .card .vol{padding:.3rem 0 0}
 .card .vol .i{margin-right:.35rem}
 .row.now b{color:#ff7ad1}
+/* the kiosk of the restaurant VIATIN: kioFit() sets --the size of an em. On PC it stands over the kiosk in the game, on phones it lies */
+#kio{position:fixed;left:0;top:0;width:100%;height:100%;color:#fff;background:radial-gradient(ellipse at center,rgba(6,3,10,.25) 30%,rgba(6,3,10,.72))}
+#kbox{position:absolute;display:flex;flex-direction:column;border-radius:1.7em;background:#120a16;box-shadow:0 0 0 .5em #08060a,0 0 0 .62em #ff40d0,0 0 3em rgba(255,64,208,.55);overflow:hidden;opacity:0;transform:scale(.86);transition:opacity .25s .3s,transform .35s .3s cubic-bezier(.2,.9,.3,1.1)}
+#kio.in #kbox{opacity:1;transform:none}
+#kio button{text-align:center}
+#kio small{color:inherit}
+#khead{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;height:4.4em;padding:0 1em 0 1.3em;background:linear-gradient(90deg,#3a0f36,#1a0c1c)}
+#khead svg{width:10.4em;height:2.9em}
+#khead button{width:2.9em;height:2.9em;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center}
+#khead button svg{width:1.5em;height:1.5em}
+#kmid{flex:1;min-height:0;display:flex;flex-wrap:wrap;padding:.5em}
+.ki{position:relative;width:33.333%;height:33.333%;padding:.35em}
+.ki .kp{width:100%;height:100%;border-radius:1.1em;background:#fff;color:#1c0f20;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 .2em 0 #d9c4d8;overflow:hidden}
+.ki .kp svg{width:7em;height:7em;padding:.7em;margin-bottom:.3em;border-radius:50%;background:#ffd6f3;flex-shrink:1;min-height:0}
+.ki .kp b{font-size:1.12em;line-height:1.25;font-weight:700;white-space:nowrap}
+.ki .kp i{font-style:normal;font-size:1.2em;line-height:1.3;font-weight:800;color:#c4128f}
+.ki.on .kp{box-shadow:0 0 0 .22em #ff40d0}
+.ki .km{position:absolute;left:.75em;top:.75em;width:2.4em;height:2.4em;border-radius:50%;background:#2a1230;color:#fff;display:none;align-items:center;justify-content:center}
+.ki .km svg{width:1.3em;height:1.3em}
+.ki .kn{position:absolute;right:.75em;top:.75em;min-width:2.1em;height:2.1em;line-height:2.1em;border-radius:1.1em;padding:0 .5em;background:#ff40d0;font-weight:800;text-align:center;display:none;pointer-events:none}
+.ki.on .km{display:flex}.ki.on .kn{display:block}
+#kpay{flex-shrink:0;padding:.8em 1em 1em;background:#1d1022}
+#kway{display:flex;height:2.9em;border-radius:1.45em;background:#0c070f;padding:.25em}
+#kway button{flex:1;border-radius:1.2em;font-weight:700;color:#c9b3cb}
+#kway button.on{background:#fff;color:#1c0f20}
+#ksum{display:flex;align-items:baseline;justify-content:space-between;padding:.55em .3em .5em;font-size:1.1em;color:#d9c8dc}
+#ksum b{font-size:2em;line-height:1.1;color:#fff;font-weight:800}
+#kbtn{display:flex}
+#kbtn button{flex:1;height:3.7em;border-radius:1em;font-weight:800;font-size:1.05em;line-height:1.2}
+#kbtn button:first-child{margin-right:.6em;background:#2fd483;color:#06210f}
+#kbtn button+button{background:#4be6ff;color:#04222a}
+#kbtn small{display:block;font-weight:600;font-size:.8em;opacity:.8}
+#kbtn button:disabled{background:#3a2a3f;color:#a08fa5;opacity:1}
+#ksay{position:absolute;left:1em;right:1em;top:5.2em;padding:.8em 1em;border-radius:1em;background:#ff3d57;font-weight:700;text-align:center;box-shadow:0 .4em 1.4em rgba(0,0,0,.5)}
+#kdone{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#c21f9b,#3a0b36 62%,#170b1a);text-align:center}
+#kdone small{font-size:1.4em;font-weight:700;letter-spacing:.18em}
+#kdone strong{font-size:7.4em;line-height:1.15;font-weight:800}
+#kdone p{font-size:1.25em;line-height:1.45;font-weight:600;padding:0 1em}
+#kdone button{margin-top:1.4em;height:3.2em;padding:0 2.4em;border-radius:1.6em;background:#fff;color:#a3107f;font-weight:800;font-size:1.1em}
+#kbox.wide{flex-direction:row;flex-wrap:wrap}
+.wide #khead{width:100%;height:3.4em}
+.wide #khead svg{height:2.3em}
+.wide #khead button{width:2.6em;height:2.6em}
+.wide #kmid{flex:none;width:64%;height:calc(100% - 3.4em);padding:.3em}
+.wide #kpay{width:36%;height:calc(100% - 3.4em);display:flex;flex-direction:column;justify-content:space-between}
+.wide .ki{padding:.25em}
+.wide .ki .kp{flex-direction:row;flex-wrap:wrap;align-content:center;padding:0 .5em 0 4.1em;justify-content:flex-start}
+.wide .ki .kp svg{position:absolute;left:.7em;top:50%;margin:-1.75em 0 0;padding:.3em;width:3.5em;height:3.5em}
+.wide .ki .kp b,.wide .ki .kp i{width:100%;text-align:left;font-size:1em}
+.wide .ki .km{left:auto;right:.45em;top:auto;bottom:.45em;width:2.5em;height:2.5em}
+.wide .ki .kn{right:.45em;top:.45em;min-width:1.7em;height:1.7em;line-height:1.7em;padding:0 .3em}
+.wide #kbtn{display:block}
+.wide #kbtn button{display:block;width:100%;height:3.1em;margin:0 0 .5em}
+.wide #ksay{top:4.2em}
+.wide #kdone strong{font-size:5em}
+.kiosk #hud,.kiosk #car{visibility:hidden}
 #cine{position:absolute;left:0;top:0;width:100%;height:100%;background:#05020d}
 #cine.small{background:none}
 #cfilm{position:absolute;background:#000;overflow:hidden}
@@ -563,6 +618,7 @@ textarea{display:block;width:100%;resize:none;height:6rem;padding:.2rem;-webkit-
 <div id="wel" hidden></div>
 </div>
 
+<div id="kio" hidden></div>
 <div id="stage" class="off">
 <button id="x" data-a="close" aria-label="Close phone"></button>
 <div id="phone"><div id="screen" class="home">
@@ -1984,7 +2040,7 @@ var cine = { has: false, on: false, big: false, id: '', vol: 60, from: 0 }, cine
 
 V.cine = {
 	c: 'dark',
-	h: function () { return top('Cinema') + '<div class="scroll" id="cscroll"><div id="cnow">' + LOADING + '</div><div id="cstaff"></div><div id="cset"></div><div id="clist"></div></div>'; },
+	h: function () { return top('Cinema') + '<div class="scroll" id="cscroll"><div id="cnow">' + LOADING + '</div><div id="cset"></div><div id="clist"></div></div>'; },
 	i: function () { delete L.cin; ask('cnow', 'cin', 'cin'); },
 	d: function (k) {
 		if (k === '@cin') cine.from = Date.now() - num(N.cin[4]);
@@ -1992,24 +2048,15 @@ V.cine = {
 	}
 };
 function cineApp(c) {
-	var staff = num(c[0]), state = num(c[2]), all = rows('cin').filter(function (r) { return /^([\w-]{11}|file\.\d{6})$/.test(r[0]); }), v = state ? all[num(c[3])] : null, app2 = num(c[9]) === 2, watching = num(c[10]);
-	cls($('cscroll'), 'staff', staff);
+	var state = num(c[2]), all = rows('cin').filter(function (r) { return /^([\w-]{11}|file\.\d{6})$/.test(r[0]); }), v = state ? all[num(c[3])] : null, app2 = num(c[9]) === 2, watching = num(c[10]);
 	same('cnow', '<div class="card" style="padding:0;overflow:hidden">' + (v && v[0].charAt(4) !== '.' ? '<img class="cth" alt="" src="https://i.ytimg.com/vi/' + esc(v[0]) + '/mqdefault.jpg">' : '') +
 		'<div class="cin0"><small>' + (!v ? 'MONTREAL DRIVE-IN' : state === 2 ? 'PAUSED' : 'NOW SHOWING') + '</small><b>' + esc(v ? uni(v[1]) : 'Nothing is showing right now') + '</b>' +
-		(v ? '<div class="cline" id="cline"><u></u></div><div class="times"><span id="cat"></span><span id="cln"></span></div>' : '<span class="dim">' + (staff ? 'Choose a video below.' : 'Come by later.') + '</span>') + '</div></div>' +
+		(v ? '<div class="cline" id="cline"><u></u></div><div class="times"><span id="cat"></span><span id="cln"></span></div>' : '<span class="dim">Come by later.</span>') + '</div></div>' +
 		'<div class="card" style="padding-top:.15rem"><div class="two"><button class="btn" data-a="cinwatch">' + (watching ? 'Stop watching' : 'Watch') + '</button><button class="btn soft" data-a="cinway">Show me the way</button></div>' +
 		'<p class="dim" style="padding-top:.5rem">' + (num(c[1]) ? 'Tap Watch, or press Y in your car.' : 'It is at Santa Maria Beach, next to the pier. Park there first.') + '</p></div>');
-	if (staff && !$('cinlink')) put('cstaff', '<div class="up">Staff controls</div><form class="field" data-f="cinlink">' + ico('link') + '<input id="cinlink" maxlength="316" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste an MP4 or YouTube link"><button>Play now</button></form>' +
-		'<div class="card" style="padding-top:.15rem"><button class="btn soft" data-a="cinadd">Add to the playlist</button><p class="dim" style="padding-top:.5rem">For a whole movie use an https link that ends in .mp4 or .webm; you can type its title after the link. On PC a YouTube video stops after about 45 seconds.</p><div class="ctr" id="cctr" style="padding:.7rem 0 0"></div><div id="crep"></div></div>');
-	if (!staff) put('cstaff', '');
-	if (staff) {
-		same('cctr', state ? '<button class="big fill" data-a="cinhold" aria-label="Pause or resume">' + ico(state === 2 ? 'play' : 'pause') + '</button><button data-a="cinnext" aria-label="Next video">' + ico('skip') + '</button><button data-a="cinstop" aria-label="Stop">' + ico('stop') + '</button>' :
-			all.length ? '<button class="big fill" data-a="cinplay" data-v="0|' + esc(all[0][0]) + '" aria-label="Play">' + ico('play') + '</button>' : '');
-		same('crep', toggle('cinrep', num(c[6]), 'Repeat the playlist'));
-	}
 	same('cset', '<div class="card"><b>My volume</b><div class="vol">' + cineBars(num(c[7])) + '</div>' + (app2 ? '' : toggle('cinscr', num(c[8]), 'Big screen on this PC') + '<p class="dim">Turn it off when your game gets slow near the cinema.</p>') + '</div>');
 	same('clist', all.length ? '<div class="card pad0">' + all.map(function (r, i) {
-		return '<button class="row ' + (v && i === num(c[3]) ? 'now' : '') + '"' + (staff ? ' data-a="cinrow" data-v="' + i + '|' + esc(r[0]) + '"' : '') + '><span class="sq">' + (v && i === num(c[3]) ? ico('play') : i + 1) + '</span><span class="mid"><b>' + esc(uni(r[1])) + '</b></span><span class="end"><small>' + (num(r[2]) ? mmss(r[2]) : '') + '</small></span></button>';
+		return '<button class="row ' + (v && i === num(c[3]) ? 'now' : '') + '"><span class="sq">' + (v && i === num(c[3]) ? ico('play') : i + 1) + '</span><span class="mid"><b>' + esc(uni(r[1])) + '</b></span><span class="end"><small>' + (num(r[2]) ? mmss(r[2]) : '') + '</small></span></button>';
 	}).join('') + '</div>' : '');
 	cineTime();
 }
@@ -2026,30 +2073,6 @@ A.cinwatch = function () { send('cin.watch'); };
 A.cinway = function () { send('cin.way'); };
 A.cinvol = function (v) { N.cin[7] = v; send('cin.vol', num(v)); cineApp(N.cin); };
 A.cinscr = function () { send('cin.scr'); };
-A.cinhold = function () { send('cin.hold'); };
-A.cinnext = function () { send('cin.next'); };
-A.cinstop = function () { sheet('<h3>Stop the cinema?</h3><p class="dim">The video ends for everybody. The playlist stays.</p><button class="btn red" data-a="cinstopok">Stop it</button><button class="btn soft" data-a="unsheet">Cancel</button>'); };
-A.cinstopok = function () { unsheet(); send('cin.stop'); };
-A.cinrep = function () { send('cin.rep'); };
-A.cinrow = function (v) {
-	var r = rows('cin')[num(v.split('|')[0])];
-	if (r) sheet('<h3>' + esc(uni(r[1])) + '</h3><button class="btn" data-a="cinplay" data-v="' + esc(v) + '">Play it now for everybody</button><button class="btn red" data-a="cindel" data-v="' + esc(v) + '">Remove it from the playlist</button><button class="btn soft" data-a="unsheet">Cancel</button>');
-};
-A.cinplay = function (v) { unsheet(); send('cin.play', v); };
-A.cindel = function (v) { unsheet(); send('cin.del', v); };
-function cineLink(action) {
-	var t = $('cinlink').value.replace(/[|\s]+/g, ' ').trim(), id = /^https?:\/\/[^\s?#]+\.(mp4|m4v|webm)([?#]\S*)?( |$)/i.test(t) ? t : /^[\w-]{11}$/.test(t) ? t : ytId(t);
-	if (!id) return note('error', 'Paste a YouTube link, or a link that ends in .mp4 or .webm.');
-	send(action, id); $('cinlink').value = ''; blur();
-}
-F.cinlink = function () { cineLink('cin.now'); };
-A.cinadd = function () { cineLink('cin.add'); };
-// staff goes to another place of the video with a tap on its line
-document.addEventListener('click', function (e) {
-	var s = cur === V.cine && N.cin && num(N.cin[0]) && e.target.closest ? e.target.closest('#cline') : null, r;
-	if (s && num(N.cin[5])) { r = s.getBoundingClientRect(); send('cin.seek', Math.floor(num(N.cin[5]) * Math.max(0, Math.min(0.99, (e.clientX - r.left) / r.width)))); }
-});
-
 // ---- phones: the video itself. Big, with its buttons and the touches; or small, and the touches belong to the game.
 function cinePlace() {
 	var w = window.innerWidth, h = window.innerHeight, em = parseFloat($('game').style.fontSize) || 13, f = $('cfilm'), vw, vh;
@@ -2371,6 +2394,122 @@ document.addEventListener('keydown', function (e) {
 document.addEventListener('keyup', function (e) { if (e.key === 'Alt' && altOnly) { altOnly = false; e.preventDefault(); closePhone(); } });
 document.addEventListener('contextmenu', function (e) { if (!(app && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) e.preventDefault(); }); // a phone pastes with a long touch
 
+// ------------------------------------------------------------------ the kiosk of the restaurant VIATIN
+// kio|on|cash|1 = has a card|most items|nine prices, kio|off, kio|no|why, kio|done|number|total|seconds|1 = take out.
+// The page only shows and counts; the server checks the prices, the money and the stock (mf_viatin.pwn).
+
+var KITEMS = ['Water', 'Sprunk', 'Kid Meal', 'Medium Meal', 'Big Meal', 'Burger', 'Chicken', 'Pizza', 'Burger Steak'];
+var BUR = '<path fill="#d98230" d="M10 47h44v3c0 4-3 6-7 6H17c-4 0-7-2-7-6z"/><rect x="8" y="38" width="48" height="9" rx="4.500" fill="#6b3a1e"/><path fill="#ffc93c" d="M11 37h42l-8 7-7-4-7 5-8-5-5 3z"/><path fill="#63b94b" d="M8 31h48c1 4-2 6-5 5-3 3-6 3-9 0-3 3-7 3-10 0-3 3-7 3-10 0-3 3-6 3-9 0-3 1-6-1-5-5z"/><path fill="#e8973a" d="M9 31C9 17 20 10 32 10s23 7 23 21z"/><path fill="#f7bd70" d="M14 25c3-8 10-11 17-11 4 0 8 1 11 3-10-1-20 1-28 8z"/><path stroke="#fde9c4" stroke-width="2.200" stroke-linecap="round" d="M27 19l2 1M37 17l2 1M45 23l2 1M33 25l2 1M22 26l2 0"/>',
+	CUP = '<path fill="#ff40d0" d="M13 9l3-10 5-1 1 2-4 1-2 8z"/><path fill="#fff" d="M2 14h22l-3 38H5z"/><path fill="#ff40d0" d="M2.800 24h20.400l-1 13H3.800z"/><rect y="9" width="26" height="6" rx="2" fill="#dfe5f1"/>',
+	FRY = '<path stroke="#ffd257" stroke-width="4.200" d="M4 22V7M9 22V2M14 22V5M19 22V1M23 22V8"/><path stroke="#f2b632" stroke-width="1" d="M6.500 22V7M11.500 22V3M16.500 22V5"/><path fill="#e8343f" d="M0 15c8 6 18 6 26 0l-3 27H3z"/><path fill="#ffc93c" d="M8 28l5-5 5 5-5 5z"/>';
+// drawn for this page; the order is that of the prices of the business
+var FOOD = [
+	'<rect x="26" y="5" width="12" height="7" rx="1.500" fill="#2f7ff0"/><path fill="#d6efff" d="M26 13h12v4c0 3 6 5 6 11v26c0 3-2 4-4 4H24c-2 0-4-1-4-4V28c0-6 6-8 6-11z"/><path fill="#74c8ff" d="M20 29h24v25c0 3-2 4-4 4H24c-2 0-4-1-4-4z"/><path fill="#2f7ff0" d="M20 35h24v13H20z"/><path stroke="#fff" stroke-width="2.200" stroke-linecap="round" fill="none" d="M23.500 43c3-4 5 2.500 8.500-1s5 2.500 8.500-1"/>',
+	'<path fill="#2aa347" d="M20 13h24l3 5v34l-3 6H20l-3-6V18z"/><path fill="#48c765" d="M20 13h6v45h-6l-3-6V18z"/><path fill="#ffe14a" d="M17 42l30-18v11L17 53z"/><path fill="#fff" d="M28 30l6-4 1 6 5-1-9 11 1-7-6 2z"/><rect x="20" y="8" width="24" height="5.500" rx="2" fill="#cfd6dd"/><path stroke="#8d97a3" stroke-width="2" d="M28 9h8"/>',
+	'<path stroke="#ffc93c" stroke-width="4.500" fill="none" d="M23 26c0-19 18-19 18 0"/><path fill="#ff4d9d" d="M13 25h38l3 33H10z"/><path fill="#ff86bd" d="M13 25h38l1 8H12z"/><circle cx="25" cy="42" r="2.600" fill="#fff"/><circle cx="39" cy="42" r="2.600" fill="#fff"/><path stroke="#fff" stroke-width="2.800" stroke-linecap="round" fill="none" d="M23 48c4 6 14 6 18 0"/>',
+	'<g transform="translate(-1 20) scale(.68)">' + BUR + '</g><g transform="translate(37 7)">' + CUP + '</g>',
+	'<g transform="translate(17 6) scale(.95)">' + FRY + '</g><g transform="translate(41 13) scale(.82)">' + CUP + '</g><g transform="translate(-3 22) scale(.68)">' + BUR + '</g>',
+	BUR,
+	'<path fill="#fff4df" d="M22 40L12 50c-2-2-6-1-6 2 0 2 2 3 4 3 0 2 1 4 3 4 3 0 4-4 2-6l11-9z"/><path fill="#b9661f" d="M40 7c12 1 18 12 15 22-3 11-14 16-23 16-4 0-6 2-8 4l-7-7c3-3 4-5 4-9 0-10 5-27 19-26z"/><path fill="#dc8b3a" d="M39 9c11 1 15 10 13 18-3 9-12 13-20 13-7 0-9-4-8-10C25 19 30 9 39 9z"/><path fill="#f2b469" d="M38 13c-8 1-11 8-11 15 4-7 9-11 17-12-1-2-3-3-6-3z"/>',
+	'<path fill="#c9762b" d="M7 17C20 5 44 5 57 17l-3 8H10z"/><path fill="#e79a4b" d="M9 16C21 6 43 6 55 16l-1 3C42 11 22 11 10 19z"/><path fill="#ffcf4d" d="M10.500 23c13-8 30-8 43 0L33 59c-1 2-2 2-3 0z"/><circle cx="25" cy="27" r="5" fill="#d8402f"/><circle cx="41" cy="28" r="5" fill="#d8402f"/><circle cx="32" cy="42" r="4.500" fill="#d8402f"/><path stroke="#4f9d3a" stroke-width="2.200" stroke-linecap="round" d="M33 23l3 2M29 35l-3 2M38 37l2-2"/>',
+	'<ellipse cx="32" cy="43" rx="29" ry="14" fill="#cfd6e6"/><ellipse cx="32" cy="41" rx="28" ry="13" fill="#fff"/><path fill="#f7f6ec" stroke="#dcdccb" d="M33 39c0-11 5-17 11-17s11 6 11 17c-5 4-17 4-22 0z"/><path fill="#5f3216" d="M9 39c0-6 7-10 15-10s15 4 15 10-7 9-15 9-15-3-15-9z"/><path fill="#9a5a27" d="M9 37c1-6 8-9 15-9s14 3 15 9c-2 4-5 0-7 4s-5 1-7 0-5 4-8 0-6 0-8-4z"/><path stroke="#c98b52" stroke-width="2" stroke-linecap="round" fill="none" d="M15 34c3-3 8-4 12-3"/><path stroke="#b9c2d6" stroke-width="2" stroke-linecap="round" fill="none" d="M20 22c-3-4 3-6 0-10M29 22c-3-4 3-6 0-10"/>'
+];
+var kio = { on: false, n: [], price: [], out: 0 };
+function kioLogo() {
+	var d = [[0, 'M6 8L50 142L94 8'], [122, 'M18 8V142'], [180, 'M6 142L50 8L94 142M25 97H75'], [300, 'M6 8H94M50 8V142'], [422, 'M18 8V142'], [484, 'M10 142V8L84 142V8']].map(function (l) { return '<path transform="translate(' + l[0] + ' 0)" d="' + l[1] + '"/>'; }).join('');
+	return '<svg viewBox="-20 -14 618 178" fill="none" stroke-linecap="round" stroke-linejoin="round">' + [['#ff40d0', 34, .22], ['#ff40d0', 16, 1], ['#fff4fd', 6, 1]].map(function (g) { return '<g stroke="' + g[0] + '" stroke-width="' + g[1] + '" stroke-opacity="' + g[2] + '">' + d + '</g>'; }).join('') + '</svg>';
+}
+function kioFit() {
+	var w = window.innerWidth || 800, h = window.innerHeight || 400, wide = h < 560 || w < h * 0.6, ph, pw, b = $('kbox');
+	if (!b) return;
+	wide = wide && w > h;
+	ph = Math.round(h * 0.93); pw = wide ? Math.min(w * 0.94, ph * 2.1) : Math.min(w * 0.94, ph * 0.6);
+	if (!wide && ph > pw * 1.9) ph = pw * 1.9;
+	b.className = wide ? 'wide' : '';
+	b.style.cssText = 'width:' + Math.round(pw) + 'px;height:' + Math.round(ph) + 'px;left:' + Math.round((w - pw) / 2) + 'px;top:' + Math.round((h - ph) / 2) + 'px;font-size:' + (wide ? Math.max(10, Math.min(ph / 26, pw / 56)) : pw / 33.5).toFixed(2) + 'px';
+}
+function kioCount() { return kio.n.reduce(function (a, b) { return a + b; }, 0); }
+function kioTotal() { return kio.n.reduce(function (a, b, i) { return a + b * kio.price[i]; }, 0); }
+function kioShow() {
+	var n = kioCount(), total = kioTotal(), c = document.querySelectorAll('.ki'), i, cash = $('kcash'), card = $('kcard');
+	for (i = 0; i < c.length; i++) { cls(c[i], 'on', kio.n[i] > 0); c[i].lastChild.textContent = kio.n[i]; }
+	$('ksum').innerHTML = '<span>' + (n ? plural(n, 'item') : 'Tap what you want') + '</span><b>' + money(total) + '</b>';
+	cls($('kway').firstChild, 'on', !kio.out); cls($('kway').lastChild, 'on', !!kio.out);
+	cash.disabled = !n || kio.wait || total > kio.cash;
+	cash.innerHTML = 'Pay cash<small>' + (total > kio.cash ? 'Only ' + money(kio.cash) + ' with you' : 'You have ' + money(kio.cash)) + '</small>';
+	card.disabled = !n || kio.wait || !kio.card;
+	card.innerHTML = 'ATM card<small>' + (kio.card ? 'PIN on the reader' : 'You have none') + '</small>';
+}
+function kioSay(text) {
+	clearTimeout(kio.t);
+	$('ksay').textContent = text; $('ksay').hidden = false;
+	kio.t = setTimeout(function () { if ($('ksay')) $('ksay').hidden = true; }, 3500);
+}
+function kioOff() {
+	kio.on = kio.wait = false;
+	clearTimeout(kio.t); clearTimeout(kio.w); clearInterval(kio.c);
+	$('kio').className = ''; $('kio').innerHTML = ''; $('kio').hidden = true;
+	cls(document.body, 'kiosk', false);
+}
+function kioClose() {
+	if (!kio.on) return;
+	kioOff();
+	if (pc && pc.set_focus && !open) pc.set_focus(false); // the game gets its keys back at once
+	send('kio.close');
+}
+function kioPay(way) {
+	if (kio.wait || !kioCount()) return;
+	kio.wait = true; kioShow();
+	send('kio.pay', [way, kio.out].concat(kio.n).join('|'));
+	clearTimeout(kio.w);
+	kio.w = setTimeout(function () { if (kio.on && kio.wait) { kio.wait = false; kioShow(); kioSay('No answer. Please try again.'); } }, 5000);
+}
+A.kadd = function (v) {
+	v = num(v);
+	if (kio.wait) return;
+	if (kioCount() >= kio.most) return kioSay('One order can have ' + kio.most + ' items here.');
+	if (kio.n[v] >= 10) return kioSay('Ten of one kind is the most.');
+	kio.n[v]++; kioShow();
+};
+A.ksub = function (v) { v = num(v); if (!kio.wait && kio.n[v] > 0) { kio.n[v]--; kioShow(); } };
+A.kway = function (v) { kio.out = num(v); kioShow(); };
+A.kpay = function (v) { kioPay(num(v)); };
+A.kclose = kioClose;
+H.kio = function (p) {
+	var i, told, html;
+	if (p[1] === 'off') { if (kio.on) kioOff(); return; }
+	if (p[1] === 'on') {
+		kioOff();
+		kio.on = true; kio.out = 0; kio.cash = num(p[2]); kio.card = p[3] === '1'; kio.most = num(p[4]); kio.n = []; kio.price = [];
+		html = '<div id="kbox"><div id="khead">' + kioLogo() + '<button data-a="kclose" aria-label="Close">' + ico('x') + '</button></div><div id="kmid">';
+		for (i = 0; i < 9; i++) {
+			kio.n[i] = 0; kio.price[i] = num(p[5 + i]);
+			html += '<div class="ki"><button class="kp" data-a="kadd" data-v="' + i + '"><svg viewBox="0 0 64 64">' + FOOD[i] + '</svg><b>' + KITEMS[i] + '</b><i>' + money(kio.price[i]) + '</i></button><button class="km" data-a="ksub" data-v="' + i + '" aria-label="One less">' + ico('minus') + '</button><span class="kn"></span></div>';
+		}
+		html += '</div><div id="kpay"><div id="kway"><button data-a="kway" data-v="0">Dine in</button><button data-a="kway" data-v="1">Take out</button></div><div id="ksum"></div><div id="kbtn"><button id="kcash" data-a="kpay" data-v="0"></button><button id="kcard" data-a="kpay" data-v="1"></button></div></div><div id="ksay" hidden></div></div>';
+		$('kio').innerHTML = html; $('kio').hidden = false;
+		cls(document.body, 'kiosk', true);
+		kioFit(); kioShow();
+		// only when it is really on the screen the server gives it the mouse or the touches
+		told = function () { if (!kio.on || told.done) return; told.done = true; $('kio').className = 'in'; send('kio.on', 0); };
+		requestAnimationFrame(function () { requestAnimationFrame(told); });
+		setTimeout(told, 700);
+		return;
+	}
+	if (!kio.on) return;
+	clearTimeout(kio.w); kio.wait = false;
+	if (p[1] === 'no') { kioShow(); return kioSay(p.slice(2).join('|')); }
+	if (p[1] !== 'done') return;
+	html = document.createElement('div'); html.id = 'kdone';
+	html.innerHTML = '<small>YOUR ORDER</small><strong>' + ('00' + num(p[2])).slice(-3) + '</strong><p>' + (p[5] === '1' ? 'Take out' : 'Dine in') + ' &middot; ' + money(p[3]) + ' paid</p><p id="kleft"></p><button data-a="kclose">Thank you</button>';
+	$('kbox').appendChild(html);
+	i = Date.now() + num(p[4]) * 1000;
+	(told = function () { var n = Math.ceil((i - Date.now()) / 1000); if ($('kleft')) $('kleft').textContent = n > 0 ? 'Ready in about ' + n + ' s. Press Y at the counter.' : 'It is ready! Press Y at the counter.'; })();
+	kio.c = setInterval(told, 500);
+	kio.t = setTimeout(kioClose, 6000);
+};
+document.addEventListener('keydown', function (e) { if (kio.on && !open && e.key === 'Escape') { e.preventDefault(); kioClose(); } });
+
 function typingNow() { cls(document.body, 'typing', !!app && /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)); }
 document.addEventListener('focusin', typingNow);
 document.addEventListener('focusout', function () { setTimeout(typingNow, 60); });
@@ -2397,6 +2536,7 @@ function layout() {
 	$('tb').style.visibility = left && h < 560 ? 'hidden' : '';
 	ytPlace();
 	cinePlace();
+	kioFit();
 }
 
 // The page is open all the time; the phone on it only when the server says so. "phone.on" tells the server that the phone
