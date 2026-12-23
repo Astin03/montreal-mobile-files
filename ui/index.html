@@ -8,7 +8,8 @@
  money, and the app icons belong to their owners.
 
  The gamemode side is include/montreal_files/mf_ui.pwn (page, HUD, camera), mf_phone*.pwn (the phone's apps) and
- mf_cinema.pwn (the Cinema app, and the drive-in's video on phones) and mf_viatin.pwn (the kiosk of the restaurant).
+ mf_cinema.pwn (the Cinema app, and the drive-in's video on phones), mf_viatin.pwn (the kiosk of the restaurant) and
+ mf_inventory.pwn (the inventory).
  After changing the script below, run
    node seal-phone.cjs
  (one folder up): it puts the script's hash in the policy line. Without it the page stays empty.
@@ -17,7 +18,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-BuEwtuUS3qeHGfOeq7XblHvMipygKjNM+Mq+MWS3eeg='; img-src data: https://i.ytimg.com; frame-src https://www.youtube.com; media-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Yf82N0pS3ThA6IPNsq8sDXApVo4pMYu55aXfnbeZ4uY='; img-src data: https://i.ytimg.com; frame-src https://www.youtube.com; media-src https:; base-uri 'none'; form-action 'none'">
 <title>Montreal RP</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -553,6 +554,109 @@ textarea{display:block;width:100%;resize:none;height:6rem;padding:.2rem;-webkit-
 .wide #ksay{top:4.2em}
 .wide #kdone strong{font-size:5em}
 .kiosk #hud,.kiosk #car{visibility:hidden}
+/* the inventory: bagFit() sets the size of an em. Pockets and weapons left, ground and backpack right, between them what to do */
+#inv{position:fixed;left:0;top:0;width:100%;height:100%;color:#eef1ff;background:radial-gradient(ellipse at center,rgba(9,10,26,.6),rgba(4,5,14,.88));opacity:0;transition:opacity .14s}
+#inv.in{opacity:1}
+#inv button{text-align:center}
+#vbox{position:absolute;display:flex}
+.vp{flex:1;min-width:0;display:flex;flex-direction:column;background:rgba(16,18,37,.94);border-radius:1.1em;box-shadow:inset 0 .16em 0 #28e8ff;overflow:hidden}
+#vr{box-shadow:inset 0 .16em 0 #f630ff}
+.vh{flex-shrink:0;height:3.7em;display:flex;align-items:center;justify-content:space-between;padding:.2em 1em 0}
+.vh b{font-size:1.12em;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh span{flex-shrink:0;margin-left:.8em;color:#aeb7da;font-weight:600}
+.vh span i{font-style:normal;color:#fff}
+#vr .vh{margin-bottom:1.22em}
+.vm{flex-shrink:0;height:.42em;margin:0 1em .8em;border-radius:.3em;background:rgba(255,255,255,.1);overflow:hidden}
+.vm i{display:block;height:100%;border-radius:.3em;background:linear-gradient(90deg,#28e8ff,#8a6bff)}
+.vm i.full{background:#ff4d5e}
+.vt{display:flex;height:2.5em;padding:.22em;border-radius:1.25em;background:rgba(0,0,0,.35)}
+.vt button{padding:0 1.2em;border-radius:1.05em;font-weight:700;color:#aeb7da}
+.vt button.on{background:#f630ff;color:#1c0424}
+.vh .vx{height:2.3em;padding:0 1em;border-radius:1.15em;background:rgba(255,255,255,.1);font-weight:600}
+.vg{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-auto-rows:var(--r);grid-gap:.42em;padding:.1em 1em 1em;align-content:start;touch-action:pan-y}
+.vc{position:relative;border-radius:.6em;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 .08em rgba(255,255,255,.06);overflow:hidden}
+.vc[data-k]{background:linear-gradient(180deg,rgba(110,124,214,.3),rgba(64,72,140,.2));box-shadow:inset 0 0 0 .08em rgba(150,164,255,.2);cursor:pointer}
+.pc .vc[data-k]:hover{background:rgba(126,140,232,.36)}
+.vc.on[data-k]{background:rgba(40,232,255,.17);box-shadow:inset 0 0 0 .16em #28e8ff}
+.vc.lift{opacity:.35}
+.vc.zero{opacity:.45}
+.vc svg,#vghost svg,.vi svg{display:block;pointer-events:none}
+.vc svg{position:absolute;left:21%;top:18%;width:58%;height:58%}
+.vc svg.gun{left:12%;top:8%;width:76%;height:76%}
+.vc.none svg{opacity:.09}
+.gun .m{fill:#c6cee0}.gun .d{fill:#6d7892}.gun .o{fill:#b57a45}.gun .r{fill:#d8434e}.gun .l{fill:none;stroke:#8f9ab3;stroke-width:2.400}
+.vc em,.vc u{position:absolute;top:.35em;font-style:normal;text-decoration:none;line-height:1.1}
+.vc em{left:.5em;font-weight:700;font-size:.88em}
+.vc u{right:.55em;font-size:.74em;top:.5em;color:#a5afd4}
+.vc b{position:absolute;left:0;right:0;bottom:0;padding:.22em .4em .36em;font-size:.8em;line-height:1.2;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(5,6,18,.5)}
+.vc s{position:absolute;left:0;bottom:0;height:.2em;background:#3ddc84}
+.vc s.half{background:#ffc93c}.vc s.low{background:#ff4d5e}
+.vc q{quotes:none;position:absolute;right:.45em;top:.45em;padding:.1em .5em;border-radius:.6em;background:#28e8ff;color:#04222a;font-size:.66em;font-weight:800}
+#va{flex-shrink:0;display:flex;height:calc(var(--r) + 1.5em);padding:.7em 1em .8em;overflow-x:auto;overflow-y:hidden;background:rgba(0,0,0,.25);touch-action:pan-x}
+#va .vc{flex-shrink:0;width:calc(var(--r) * 1.16);margin-right:.42em}
+#va p{align-self:center;color:#8f99c0}
+#vmid{flex-shrink:0;width:13.5em;margin:0 .9em;display:flex;flex-direction:column;justify-content:center}
+.vi{flex-shrink:1;min-height:0;overflow:hidden;padding:1.1em .8em;margin-bottom:.8em;border-radius:1.1em;background:rgba(16,18,37,.94);text-align:center}
+.vi svg{width:6.4em;height:6.4em;margin:0 auto .4em}
+.vi b{display:block;font-size:1.14em;line-height:1.25}
+.vi p{color:#aeb7da;font-size:.9em;line-height:1.4;padding-top:.3em}
+.vi p.bad{color:#ff8a94}
+.vb{flex-shrink:0;height:3.3em;margin-bottom:.6em;border-radius:1em;background:rgba(43,49,98,.96);font-weight:700;display:flex;align-items:center;justify-content:center}
+.vb .i{width:1.35em;height:1.35em;margin-right:.55em}
+.vb.first{background:linear-gradient(90deg,#28e8ff,#7f9cff);color:#04182a}
+#vmid .vb.bye{margin:.8em 0 0;background:rgba(16,18,37,.94);color:#c9d1f2}
+.vb kbd{font:inherit;margin-left:.6em;padding:0 .5em;border-radius:.4em;background:rgba(255,255,255,.14);font-size:.86em}
+.vp.ok,#va.ok{box-shadow:inset 0 0 0 .2em #3ddc84}
+.vb.ok{background:#3ddc84;color:#04200f}
+#vno{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#aeb7da;text-align:center;padding:1em}
+#vno .i{width:3.4em;height:3.4em;margin-bottom:.6em;opacity:.7}
+#vno .vb{width:12em;margin:1em 0 0}
+#vghost{position:fixed;left:0;top:0;pointer-events:none;z-index:3}
+#vghost svg{width:5em;height:5em;margin:-2.5em 0 0 -2.5em;filter:drop-shadow(0 .4em .5em rgba(0,0,0,.6))}
+#vsay{position:absolute;left:50%;top:1em;max-width:88%;transform:translateX(-50%);padding:.75em 1.4em;border-radius:1.6em;font-weight:700;background:#27305e;box-shadow:0 .5em 1.6em rgba(0,0,0,.5);z-index:4;pointer-events:none}
+#vsay.ok{background:#1f9d60}#vsay.error{background:#e0384b}
+#vask{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:rgba(4,5,14,.66);z-index:2}
+#vq{width:23em;max-height:100%;padding:1.2em;border-radius:1.4em;background:#171a35;box-shadow:0 0 0 .1em rgba(130,146,255,.35),0 1.4em 3.6em rgba(0,0,0,.6);display:flex;flex-direction:column}
+.qh{display:flex;align-items:center;padding-bottom:.7em}
+.qh svg{width:3.2em;height:3.2em;margin-right:.8em;flex-shrink:0}
+.qh b{font-size:1.15em;line-height:1.25}
+#vnum{font-size:2.3em;line-height:1.5;font-weight:800;text-align:center;border-radius:.4em;background:rgba(0,0,0,.35);overflow:hidden}
+#vnum small{font-size:.42em;font-weight:600;color:#8f99c0}
+#vtrack{height:2.4em;padding:.95em 0;cursor:pointer;touch-action:none}
+#vtrack div{height:.5em;border-radius:.3em;background:rgba(255,255,255,.13)}
+#vtrack i{position:relative;display:block;height:100%;border-radius:.3em;background:linear-gradient(90deg,#28e8ff,#8a6bff)}
+#vtrack i:after{content:"";position:absolute;right:-.7em;top:-.45em;width:1.4em;height:1.4em;border-radius:50%;background:#fff}
+.qk{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:.45em}
+.qk button{height:2.7em;border-radius:.7em;background:rgba(255,255,255,.08);font-weight:700}
+.qk.set{margin-bottom:.6em}.qk.set button{background:rgba(138,107,255,.3)}
+.qb{display:flex;padding-top:.9em}
+.qb .vb{flex:1;margin:0}
+.qb .vb+.vb{margin-left:.6em}
+#vnear{min-height:9em;max-height:19em;overflow-y:auto}
+#vnear button{display:flex;align-items:center;width:100%;height:3.3em;padding:0 1em;margin-bottom:.45em;border-radius:.9em;background:rgba(255,255,255,.08);font-weight:700}
+#vnear button .i{margin-right:.7em}
+#vnear button small{margin-left:auto;color:#aeb7da;font-weight:600}
+#vnear p{padding:2em 1em;text-align:center;color:#aeb7da}
+.small #vmid{width:11.5em;margin:0 .6em}
+.small .vh{height:3.1em}.small #vr .vh{margin-bottom:.97em}.small .vm{margin-bottom:.55em}
+.small .vi{padding:.6em .6em .7em;margin-bottom:.6em}
+.small .vi svg{width:3.8em;height:3.8em;margin-bottom:.2em}
+.small .vb{height:3.5em;margin-bottom:.5em}
+.small #vmid .vb.bye{margin-top:.3em}
+.small .vg,.small #va{padding-left:.7em;padding-right:.7em}
+.small #va{height:calc(var(--r) * .86 + 1em);padding-top:.5em;padding-bottom:.5em}
+.small .vc b{font-size:.84em}
+.small #vq.keys{width:42em;display:grid;grid-template-columns:1fr 1fr;grid-gap:0 1.4em}
+.small #vq.keys>.qk{grid-column:2;grid-row:1/3}
+.small #vq.keys>.qk button{height:4em}
+.small #vq.keys>.qb{grid-column:1/3}
+.small .vc u{display:none}
+.small .vc q{width:.9em;height:.9em;padding:0;border-radius:50%;text-indent:-9em;overflow:hidden}
+.small #vnear{max-height:15em}
+#vbox.look{justify-content:center}
+.look #vr,.look #va{display:none}
+.look #vl{max-width:44em}
+.baggy #hud,.baggy #car{visibility:hidden}
 #cine{position:absolute;left:0;top:0;width:100%;height:100%;background:#05020d}
 #cine.small{background:none}
 #cfilm{position:absolute;background:#000;overflow:hidden}
@@ -619,6 +723,7 @@ textarea{display:block;width:100%;resize:none;height:6rem;padding:.2rem;-webkit-
 </div>
 
 <div id="kio" hidden></div>
+<div id="inv" hidden></div>
 <div id="stage" class="off">
 <button id="x" data-a="close" aria-label="Close phone"></button>
 <div id="phone"><div id="screen" class="home">
@@ -2366,7 +2471,7 @@ document.addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', fu
 
 // a mouse wheel moves the rows of colors and pictures sideways
 document.addEventListener('wheel', function (e) {
-	var t = e.target.closest ? e.target.closest('.thumbs') : null;
+	var t = e.target.closest ? e.target.closest('.thumbs,#va') : null;
 	if (t && !e.deltaX) { t.scrollLeft += e.deltaY; e.preventDefault(); }
 }, { passive: false });
 
@@ -2510,6 +2615,464 @@ H.kio = function (p) {
 };
 document.addEventListener('keydown', function (e) { if (kio.on && !open && e.key === 'Escape') { e.preventDefault(); kioClose(); } });
 
+// ------------------------------------------------------------------ the inventory (Y, /inventory)
+// The messages are explained in mf_inventory.pwn. The page only shows, counts and asks; the server has the items and the rules.
+
+// Pictures of the items and weapons, drawn for this page, 64 x 64. Food and drinks are those of the kiosk (FOOD).
+function sack(inside) { return '<path fill="#bcd7f2" fill-opacity=".28" stroke="#cfe4f8" stroke-opacity=".6" d="M13 15h38v40c0 3-2 4-4 4H17c-2 0-4-1-4-4z"/>' + inside + '<path fill="#dcecfb" d="M12 8h40v7H12z"/><path stroke="#8fb4d6" stroke-width="1.600" d="M12 11.500h40"/>'; }
+function buds(a, b) { return '<g fill="' + a + '"><circle cx="24" cy="47" r="8"/><circle cx="39" cy="48" r="8"/><circle cx="32" cy="37" r="9"/><circle cx="22" cy="35" r="5"/><circle cx="43" cy="37" r="5"/></g><g fill="' + b + '"><circle cx="22" cy="44" r="3"/><circle cx="37" cy="45" r="3"/><circle cx="30" cy="33" r="3.500"/><circle cx="43" cy="51" r="2"/><circle cx="29" cy="50" r="2"/></g>'; }
+function seeds(a, b) { return '<g fill="' + a + '">' + [[22, 50, 20], [32, 52, -15], [42, 49, 30], [27, 43, -30], [37, 42, 15], [21, 39, 10], [45, 40, -20], [31, 34, 25]].map(function (s) { return '<ellipse cx="' + s[0] + '" cy="' + s[1] + '" rx="3" ry="4.600" transform="rotate(' + s[2] + ' ' + s[0] + ' ' + s[1] + ')"/>'; }).join('') + '</g><g fill="' + b + '"><circle cx="21" cy="48" r="1.200"/><circle cx="31" cy="50" r="1.200"/><circle cx="41" cy="47" r="1.200"/><circle cx="36" cy="40" r="1.200"/><circle cx="30" cy="32" r="1.200"/></g>'; }
+function plate(inside) { return '<ellipse cx="32" cy="43" rx="29" ry="14" fill="#cfd6e6"/><ellipse cx="32" cy="41" rx="28" ry="13" fill="#fff"/>' + inside; }
+var EGG = '<path fill="#fffdf4" stroke="#e6e0c8" d="M36 38c1-6 8-7 11-4 4 0 7 4 4 7-3 4-9 3-11 2-3 0-5-2-4-5z"/><circle cx="45" cy="38" r="4" fill="#ffb92e"/>', RICE = '<path fill="#f7f6ec" stroke="#dcdccb" d="M10 40c0-10 5-15 11-15s11 5 11 15c-5 4-17 4-22 0z"/>';
+var THING = {
+	'Cash': '<path fill="#1f6b38" d="M7 43h50v7H7z"/><path fill="#cfeeda" d="M7 45.300h50v1.300H7zM7 48h50v1H7z"/><rect x="7" y="17" width="50" height="26" rx="2" fill="#3fa565"/><rect x="10" y="20" width="44" height="20" rx="1" fill="none" stroke="#c9f2d8" stroke-width="1.500"/><circle cx="32" cy="30" r="7.500" fill="#2a7d49"/><path fill="none" stroke="#e9fff1" stroke-width="2.200" d="M35 27.500c-1-2-6-2-6 .3s6 2 6 4.500-5 2.600-6.400.5M32 24.500v11"/><path fill="#e8d9a4" d="M14 17h6v33h-6zM44 17h6v33h-6z" opacity=".9"/>',
+	'Dirty Money': '<path fill="#6a5a45" d="M24 17h16l4-8c-5 2-8-2-12 0s-7-2-12 0z"/><path fill="#8a7355" d="M24 19h16c10 8 15 18 15 27 0 8-5 12-12 12H21c-7 0-12-4-12-12 0-9 5-19 15-27z"/><path fill="#a78d69" d="M23 24c-6 6-9 13-9 20 0 4 1 7 3 9 0-11 2-21 6-29z"/><path stroke="#4c3f2f" stroke-width="3" stroke-linecap="round" d="M23 18h18"/><path fill="none" stroke="#2b3d2d" stroke-width="3.400" stroke-linecap="round" d="M38 34c-2-4-12-4-12 1s12 3 12 9-10 5-12.500 1M32 28v24"/>',
+	'Pot': sack(buds('#4c9a45', '#8ed27a')),
+	"Khalifa's Kush": sack(buds('#6a5aa8', '#a6dd84')),
+	'Marijuana Seeds': sack(seeds('#8b6a3e', '#d9bd8c')),
+	"Khalifa's Kush Seeds": sack(seeds('#6d5a93', '#cdbdf0')),
+	'Crack': sack('<path fill="#f4f1e6" d="M18 46l6-7 8 3 2 9-7 6-8-2zM35 44l7-5 6 6-2 9-9 1-4-5zM27 32l7-5 7 4 0 7-7 3-7-3z"/><path fill="#d8d2bd" d="M24 39l8 3-4 6-10-2zM42 39l-1 8-6-3zM34 27l0 8-7-3z"/>'),
+	'Meth': sack('<path fill="#66cdf5" d="M20 55l-3-12 6-6 6 7-1 11zM34 56l-3-17 6-9 6 10-1 16zM44 56l0-12 5 3 0 8z"/><path fill="#c4effd" d="M23 37l1 18h-4l-3-12zM37 30l0 26h-3l-3-17z"/>'),
+	'Ecstasy': '<ellipse cx="21" cy="41" rx="14" ry="13" fill="#d64f9b"/><ellipse cx="21" cy="38" rx="14" ry="12" fill="#ff86c4"/><path fill="none" stroke="#d64f9b" stroke-width="2.400" stroke-linecap="round" d="M21 32v12M15 38h12"/><ellipse cx="43" cy="26" rx="13" ry="12" fill="#3aa5c9"/><ellipse cx="43" cy="23" rx="13" ry="11" fill="#7fe0f7"/><path fill="#3aa5c9" d="M43 29l-5-5c-2-3 3-6 5-2 2-4 7-1 5 2z"/><ellipse cx="45" cy="50" rx="11" ry="9" fill="#caa22e"/><ellipse cx="45" cy="48" rx="11" ry="8" fill="#ffe07a"/><path stroke="#caa22e" stroke-width="2.200" stroke-linecap="round" d="M39 48h12"/>',
+	'Painkiller': '<rect x="18" y="6" width="28" height="12" rx="3" fill="#f4f6fb"/><path stroke="#c3cad9" stroke-width="2" d="M23 8v8M28 8v8M33 8v8M38 8v8M42 8v8"/><path fill="#f08a2c" d="M20 18h24c3 2 4 4 4 7v28c0 3-2 5-5 5H21c-3 0-5-2-5-5V25c0-3 1-5 4-7z"/><path fill="#ffb469" d="M20 22h4v33h-3c-1 0-2-1-2-2V26c0-2 0-3 1-4z"/><rect x="16" y="29" width="32" height="18" fill="#fff"/><path fill="#e23b4e" d="M29.500 32h5v4h4v5h-4v4h-5v-4h-4v-5h4z"/>',
+	'Ephedrine': '<rect x="22" y="6" width="20" height="9" rx="2" fill="#2d3446"/><path fill="#7a4a24" d="M23 15h18v5c6 3 8 6 8 12v21c0 3-2 5-5 5H20c-3 0-5-2-5-5V32c0-6 2-9 8-12z"/><path fill="#a56b3b" d="M20 27c-1 2-1 4-1 6v19c0 1 1 2 2 2h2V24z"/><rect x="15" y="32" width="34" height="17" fill="#f3ead2"/><path stroke="#7a4a24" stroke-width="2.400" stroke-linecap="round" d="M21 37h22M21 41h16M21 45h19"/>',
+	'Muriatic Acid': '<rect x="35" y="5" width="13" height="8" rx="2" fill="#d23c3c"/><path fill="#e8c22e" d="M34 13h15v7c4 2 6 5 6 9v24c0 3-2 5-5 5H14c-3 0-5-2-5-5V29c0-9 9-14 25-16z"/><path fill="#1b2036" d="M17 30c2-6 7-8 14-9v5c-5 1-8 2-10 6z" opacity=".55"/><path fill="#fff" d="M32 30l14 23H18z"/><path fill="none" stroke="#1b2036" stroke-width="2.600" stroke-linejoin="round" d="M32 31.500L45 52H19z"/><path stroke="#1b2036" stroke-width="3" stroke-linecap="round" d="M32 38.500v6M32 48.500v.2"/>',
+	'Baking Soda': '<path fill="#f0702a" d="M12 14h33v44H12z"/><path fill="#c9541a" d="M45 14l8 5v43l-8-4z"/><path fill="#ffa066" d="M12 14l8-7h32l1 12-8-5z"/><circle cx="28.500" cy="34" r="11" fill="#fff"/><path fill="#f0702a" d="M21 36c2-6 5-9 8-9s6 3 7 9z"/><path stroke="#c9541a" stroke-width="2" d="M20 36.500h17"/><path fill="#fff" d="M17 49h23v4H17z"/>',
+	'Materials': '<path fill="#8d99b3" d="M6 44l9-9h26l-6 9z"/><path fill="#6c778f" d="M6 44h29v11H6z"/><path fill="#566079" d="M35 44l6-9v11l-6 9z"/><path fill="#a9b5ce" d="M22 28l8-8h26l-6 8z"/><path fill="#7f8ba6" d="M22 28h28v11H22z"/><path fill="#646f89" d="M50 28l6-8v11l-6 8z"/><path fill="#ffb648" d="M44 42l2.500.6 1.600-2 2.600 1.600-.7 2.500 1.800 1.800 2.500-.7 1.500 2.700-1.900 1.800.6 2.500-2.400 2-2.300-1.200-2 1.600-2.900-1-.2-2.500-2.400-1 .2-3 2.300-1-.1-2.500z"/><circle cx="48.500" cy="49.500" r="2.700" fill="#7a5414"/>',
+	'Repair Kits': '<path fill="none" stroke="#a51f2b" stroke-width="4.500" d="M23 20v-6c0-2 1-3 3-3h12c2 0 3 1 3 3v6"/><path fill="#d9303f" d="M9 20h46c3 0 4 1 4 4v12H5V24c0-3 1-4 4-4z"/><path fill="#a51f2b" d="M5 36h54v14c0 3-1 4-4 4H9c-3 0-4-1-4-4z"/><path fill="#f3667a" d="M9 23h46v3H9z"/><rect x="25" y="31" width="14" height="10" rx="2" fill="#f2c94a"/><path stroke="#7a5a10" stroke-width="2.200" d="M32 34v4"/>',
+	'Toolkit': '<path fill="#aeb8cc" d="M45 6a11 11 0 00-12 14L11 42a7 7 0 1010 10l22-22A11 11 0 0057 16l-7 7-7-2-2-7z"/><circle cx="16" cy="47" r="3" fill="#525c74"/><path fill="#e8b62e" d="M39 38l15 14c3 3-3 9-6 6L34 43z"/><path fill="#cdd5e4" d="M9 9l5-1 23 28-3 3L8 14z"/>',
+	'Laptop': '<path fill="#2b3350" d="M13 12h38c2 0 3 1 3 3v28H10V15c0-2 1-3 3-3z"/><path fill="#3fc3ff" d="M14 16h36v23H14z"/><path fill="#1679c9" d="M14 39l14-14 8 7 6-6 8 8v5z"/><circle cx="41" cy="22" r="3" fill="#fff"/><path fill="#c5cee0" d="M6 43h52l4 8c0 2-1 3-3 3H5c-2 0-3-1-3-3z"/><path fill="#8d98b0" d="M25 45h14l1 3H24z"/>',
+	'ATM Card': '<g transform="rotate(-10 32 32)"><rect x="6" y="15" width="52" height="34" rx="5" fill="#1c49b8"/><path fill="#3a74ee" d="M6 36C22 22 40 40 58 22v-2c0-3-2-5-5-5H11c-3 0-5 2-5 5z"/><rect x="12" y="24" width="10" height="8" rx="1.500" fill="#ffd66b"/><path stroke="#a37a1a" d="M12 28h10M17 24v8"/><path stroke="#fff" stroke-width="2.600" stroke-dasharray="7 3.500" d="M12 38.500h38"/><circle cx="46" cy="22" r="4" fill="#ff5a5f"/><circle cx="51" cy="22" r="4" fill="#ffb03a" fill-opacity=".85"/></g>',
+	'Healing Pack': '<path fill="#1c8f58" d="M14 20h36c4 0 6 2 6 6v24c0 4-2 6-6 6H14c-4 0-6-2-6-6V26c0-4 2-6 6-6z"/><path fill="#2fc07b" d="M14 20h36c4 0 6 2 6 6v6H8v-6c0-4 2-6 6-6z"/><path fill="none" stroke="#1c8f58" stroke-width="4" d="M24 20v-4c0-3 1-5 4-5h8c3 0 4 2 4 5v4"/><path fill="#fff" d="M27.500 27h9v7h7v9h-7v7h-9v-7h-7v-9h7z"/>',
+	'Tire': '<circle cx="32" cy="32" r="26" fill="#22252f"/><circle cx="32" cy="32" r="25" fill="none" stroke="#3b4050" stroke-width="3" stroke-dasharray="5 3.700"/><circle cx="32" cy="32" r="15.500" fill="#aab4c8"/><circle cx="32" cy="32" r="15.500" fill="none" stroke="#6d778d" stroke-width="2"/><path stroke="#59637a" stroke-width="5" d="M32 18v28M18 32h28M22 22l20 20M42 22L22 42"/><circle cx="32" cy="32" r="5" fill="#dfe5f0"/>',
+	'Cigars': '<path fill="#7b4a26" d="M7 40l36-22 7 10-36 22c-6 3-12-6-7-10z"/><path fill="#9b6236" d="M7 40l36-22 2.500 3.500L9 44z"/><path fill="#e7c04a" d="M23 30l6-3.700 7 10.200-6 3.700z"/><path fill="#c23b30" d="M25 31.500l2-1.300 5.500 8-2 1.300z"/><path fill="#cfd3dc" d="M43 18l5-3c3-1 8 6 6 9l-4 4z"/><path fill="#ff7a35" d="M50 14c4 0 8 6 6 9l-2 1-6-9z"/><path fill="none" stroke="#dfe4ee" stroke-width="2.200" stroke-linecap="round" d="M56 11c2-3-2-4 0-7" opacity=".7"/>',
+	'Spraycans': '<rect x="27" y="4" width="10" height="7" rx="1.500" fill="#e9edf6"/><path fill="#aeb8cc" d="M21 18c0-5 4-7 11-7s11 2 11 7v3H21z"/><path fill="#ff3fb4" d="M19 21h26v33c0 3-2 4-5 4H24c-3 0-5-1-5-4z"/><path fill="#ff8fd4" d="M22 21h5v36h-3c-1 0-2-1-2-2z"/><path fill="#fff" d="M19 32h26v13H19z"/><path fill="none" stroke="#7a3cff" stroke-width="3" stroke-linecap="round" d="M24 41c2-7 5-7 6-2s4 4 5-1 4-3 5 0"/><path fill="#ff3fb4" d="M43 6l5-3v2zM44 8h6v1.500h-6zM43 11l5 3v-2z" opacity=".8"/>',
+	'Gasoline Can': '<path fill="#9e1d22" d="M40 12l10-6 4 5-9 8z"/><path fill="#d32f35" d="M10 20l8-8h24l10 9v32c0 3-2 5-5 5H15c-3 0-5-2-5-5z"/><path fill="#1b0d0f" d="M17 21l4-4h15l5 4z"/><path fill="#ef6a6e" d="M13 25h4v28h-2c-1 0-2-1-2-2z"/><path stroke="#9e1d22" stroke-width="3.500" d="M20 30l22 22M42 30L20 52"/><circle cx="31" cy="41" r="6.500" fill="#ffd34d"/><path fill="#7a4a00" d="M31 36.500c3 3.500 3.500 5 3.500 6a3.500 3.500 0 01-7 0c0-1 .500-2.500 3.500-6z"/>',
+	'Medkit': '<path fill="none" stroke="#b9c2d4" stroke-width="4.500" d="M23 18v-4c0-2 1-3 3-3h12c2 0 3 1 3 3v4"/><rect x="5" y="17" width="54" height="38" rx="5" fill="#f5f7fc"/><path fill="#d5dbe8" d="M5 45h54v5c0 3-2 5-5 5H10c-3 0-5-2-5-5z"/><path fill="#e5303f" d="M27 23h10v8h8v10h-8v8H27v-8h-8V31h8z"/>',
+	'Vest': '<path fill="#24365e" d="M17 7h9c0 7 12 7 12 0h9c0 9 3 14 9 17v30c-7 4-15 5-24 5S15 58 8 54V24c6-3 9-8 9-17z"/><path fill="#33508a" d="M17 7h4c-1 11-4 18-13 22v-5c6-3 9-8 9-17zM47 7h-4c1 11 4 18 13 22v-5c-6-3-9-8-9-17z"/><rect x="16" y="28" width="32" height="10" rx="1.500" fill="#16223f"/><path fill="#dfe7f7" d="M21 31h22v4H21z"/><path fill="#1b2a4c" d="M14 42h11v11H14zM27 42h10v11H27zM39 42h11v11H39z"/>',
+	'Paycheck': '<g transform="rotate(-6 32 32)"><rect x="4" y="15" width="56" height="35" rx="2" fill="#e7f3e4"/><path fill="none" stroke="#6fa56b" stroke-width="1.600" d="M7 18h50v29H7z"/><path fill="#6fa56b" d="M10 21h18v4H10z"/><path stroke="#8fb58c" stroke-width="2" d="M11 31h26M11 36h20"/><path fill="#fff" stroke="#6fa56b" d="M41 27h13v7H41z"/><path stroke="#2f7b3c" stroke-width="2.200" d="M44 30.500h7"/><path stroke="#8fb58c" stroke-width="1.600" stroke-dasharray="2 2" d="M36 43h18"/></g>',
+	'Signed Paycheck': '<g transform="rotate(-6 32 32)"><rect x="4" y="15" width="56" height="35" rx="2" fill="#fdf3d3"/><path fill="none" stroke="#c39a3a" stroke-width="1.600" d="M7 18h50v29H7z"/><path fill="#c39a3a" d="M10 21h18v4H10z"/><path stroke="#cdb27a" stroke-width="2" d="M11 31h22M11 36h16"/><path fill="none" stroke="#2247c4" stroke-width="2.200" stroke-linecap="round" d="M34 43c3-9 6-9 5-2s4-5 5-3-1 4 2 3 4-3 7-3"/><circle cx="47" cy="27" r="7" fill="none" stroke="#d63a45" stroke-width="2.400"/><path fill="none" stroke="#d63a45" stroke-width="2.400" d="M43.500 27l2.500 2.600 4.500-5"/></g>',
+	'Fries': '<g transform="translate(13 4) scale(1.350)">' + FRY + '</g>', 'Sundae': '<g transform="translate(17 3) scale(1.150)">' + CUP + '</g>',
+	'Jolly Spaghetti': plate('<path fill="none" stroke="#f2cf6b" stroke-width="4" stroke-linecap="round" d="M12 41c6-9 14 5 20-3s14 6 20-2M16 45c7-6 12 3 18-1s9 2 14-1"/><path fill="#c8321f" d="M19 34c3-8 22-9 26 0 2 6-6 7-13 7s-15-1-13-7z"/><circle cx="27" cy="32" r="3" fill="#ff9d86"/><circle cx="36" cy="34" r="3" fill="#ff9d86"/><path fill="#ffe9a8" d="M25 27l14-1-2 3-10 1z"/>'),
+	'Tosilog': plate(RICE + EGG + '<path fill="#8e2f22" d="M27 45c4-4 12-4 17 0-3 5-14 6-17 0z"/>'),
+	'Hotsilog': plate(RICE + EGG + '<path stroke="#d8402f" stroke-width="5.500" stroke-linecap="round" d="M28 47l16-1M24 51l16-1"/>'),
+	'Chicksilog': plate(RICE + EGG + '<path fill="#c97a2e" d="M27 47c1-5 9-6 13-3 4-1 6 2 4 5-3 4-15 4-17-2z"/>'),
+	'Food': '<path fill="#8a5a2c" d="M8 30h48c0 14-9 24-24 24S8 44 8 30z"/><path fill="#b67a40" d="M8 30h48l-1 6H9z"/><path fill="#fff" d="M14 29c2-9 9-12 18-12s16 3 18 12z"/><path fill="#63b94b" d="M20 24c3-4 8-4 9 0s-6 5-9 0z"/><path fill="#e8503a" d="M36 23c3-4 9-1 8 3s-9 2-8-3z"/><path stroke="#d9c39a" stroke-width="3" stroke-linecap="round" d="M44 8l-6 14M50 10l-9 13"/>',
+	'?': '<path fill="#c08a4e" d="M32 8l24 11v26L32 57 8 45V19z"/><path fill="#d9a86c" d="M32 8l24 11-24 11L8 19z"/><path fill="#a37039" d="M32 30l24-11v26L32 57z"/><path fill="#f0d5a6" d="M20 13.500l24 11v7l-5 2.400v-7L15 16z"/>'
+};
+[['Water Bottle', 0], ['Drinks', 0], ['Soda Can', 1], ['Coke', 1], ['Kid Meal', 2], ['Medium Meal', 3], ['Big Meal', 4], ['Burger', 5], ['Yum Burger', 5], ['Chicken', 6], ['Chickenjoy', 6], ['Pizza', 7], ['Burger Steak', 8], ['Beef Steak', 8]].forEach(function (f) { THING[f[0]] = FOOD[f[1]]; });
+THING['First Aid'] = THING.Medkit; THING['Coke Float'] = THING.Sundae;
+
+// weapons, facing right. m = metal, d = dark parts, o = wood
+var GP = {
+	pistol: '<path class="m" d="M9 21h45v10H31l-2 7h-8l-4 17H7l5-20-4-3z"/><path class="d" d="M9 21h45v4H9z"/><path class="l" d="M30 31v6h-8"/>',
+	deagle: '<path class="m" d="M6 18h54v12H33l-2 8h-9l-4 18H7l5-21-6-4z"/><path class="d" d="M6 18h54v4H6zM12 38l8 1-3 14H9z"/><path class="l" d="M32 31v6h-8"/>',
+	hush: '<path class="m" d="M4 23h32v9H22l-1 6h-6l-3 16H3l4-18-3-3z"/><path class="d" d="M36 22h25v8H36z"/><path class="d" d="M4 23h32v3H4z"/><path class="l" d="M21 32v5h-6"/>',
+	pump: '<path class="m" d="M20 25h42v4H20z"/><path class="d" d="M20 31h38v3H20z"/><path class="o" d="M34 29h14v7H34zM22 25v8l-5 2L2 45V34l14-9z"/><path class="l" d="M23 34v5h-6"/>',
+	sawed: '<path class="m" d="M22 24h34v4H22z"/><path class="d" d="M22 29h34v4H22z"/><path class="o" d="M23 24v9l-6 3-8 14-7-4 9-18 5-4zM36 33h11v4H36z"/><path class="l" d="M24 34v5h-6"/>',
+	spas: '<path class="m" d="M18 24h44v4H18z"/><path class="d" d="M16 23h22v11H24l-4 13h-7l3-13H2v-5h14zM38 30h19v5H38z"/><path class="l" d="M4 29V19h16"/>',
+	uzi: '<path class="m" d="M10 21h38v11H33l-1 23h-8V32H10z"/><path class="d" d="M48 24h11v4H48zM10 21h38v4H10zM24 46h8v9h-8z"/><path class="l" d="M10 27H4v10M34 32v6h-3"/>',
+	mp5: '<path class="m" d="M2 25h13v-3h29v3h16v4H44v3H29l-1 3h-4l-3 12h-7l3-13H2z"/><path class="d" d="M31 32h7c0 5 1 10 4 14l-6 2c-4-5-5-10-5-16zM20 18h4v4h-4zM42 18h3v5h-3zM40 25h14v7H40z"/><path class="l" d="M28 33v5h-4"/>',
+	ak: '<path class="m" d="M16 23h30l2-4h3v4h11v3H48v5H33l-1 3h-4l-4 13h-7l3-14h-6z"/><path class="d" d="M31 31h8c0 6 2 11 6 15l-6 4c-5-6-8-12-8-19z"/><path class="o" d="M16 24v8L2 40V30zM41 25h13v5H41z"/><path class="l" d="M30 33v5h-5"/>',
+	m4: '<path class="m" d="M2 24h12l3-1 2-5h17l1 5h8v8H32l-1 3h-4l-3 13h-7l3-14h-8L2 37z"/><path class="d" d="M45 24h17v3H45zM41 23h12v7H41zM55 19h2v5h-2zM31 31h7l2 15-7 1zM22 20h11v2H22z"/><path class="l" d="M29 33v5h-5"/>',
+	rifle: '<path class="m" d="M26 24h37v3H26z"/><path class="o" d="M46 27v4H28l-4 3h-5L2 42V31l17-7h27z"/><path class="d" d="M24 21h6v4h-6z"/><path class="l" d="M27 32v4h-6M30 23l3 5"/>',
+	sniper: '<path class="m" d="M26 27h37v3H26z"/><path class="d" d="M46 30v4H29l-4 3h-5L2 46V34l17-7h27zM17 16h7v7h-7zM22 17h18v5H22zM38 15h6v9h-6zM26 22h3v5h-3zM35 22h3v5h-3z"/><path class="l" d="M28 35v4h-6M52 30l-3 11M53 30l4 11"/>',
+	rocket: '<path class="m" d="M4 22h44v10H4z"/><path class="d" d="M2 20h7v14H2zM22 32h6l-2 14h-6zM36 32h5l-1 9h-5zM28 14h6v8h-6z"/><path class="r" d="M48 19l14 8-14 8z"/>',
+	heavy: '<path class="d" d="M4 20h20v20H4z"/><path class="m" d="M24 22h36v3H24zM24 27h38v3H24zM24 32h38v3H24z"/><path class="d" d="M34 20h5v17h-5zM52 20h5v17h-5zM8 40h8l-2 13H7z"/><path class="l" d="M10 20v-7h16v7"/>',
+	flame: '<path class="m" d="M4 24h34v8H4z"/><path class="d" d="M16 32h7l-2 14h-6zM38 26h10v4H38z"/><rect class="r" x="8" y="12" width="22" height="9" rx="4"/><path fill="#ffb02e" d="M48 28c3-7 7-5 14-10-1 5 1 6 0 10s1 5-1 9c-5-3-10-2-13-9z"/>',
+	grenade: '<path fill="#5d7a45" d="M32 20c12 0 18 9 18 19S42 58 32 58 14 49 14 39s6-19 18-19z"/><path stroke="#3f5630" stroke-width="2.400" d="M16 33h32M15 43h34M24 22v34M32 20v38M40 22v34"/><path class="d" d="M26 11h13v10H26z"/><path class="m" d="M36 9h14l3 18-5 1-2-13H36z"/><circle cx="21" cy="14" r="6" fill="none" stroke="#e7c04a" stroke-width="2.600"/>',
+	gas: '<rect x="19" y="18" width="26" height="40" rx="4" fill="#8c98b0"/><path fill="#5fd0a0" d="M19 30h26v12H19z"/><path class="d" d="M26 9h12v9H26z"/><path class="m" d="M36 8h12l3 16-4 1-3-12h-8z"/><circle cx="20" cy="13" r="5" fill="none" stroke="#e7c04a" stroke-width="2.400"/>',
+	fire: '<path fill="#4f8f5f" d="M27 22h10v7c6 3 8 7 8 12v14c0 2-1 3-3 3H22c-2 0-3-1-3-3V41c0-5 2-9 8-12z"/><path fill="#86c796" d="M23 41c0-3 1-5 3-7v21h-3z"/><path fill="#e9dcc0" d="M28 14h8v10h-8z"/><path fill="#ff7a2a" d="M32 2c6 5 6 9 3 13h-7c-3-4 1-6 4-13z"/><path fill="#ffd04a" d="M32 8c2 3 2 5 1 7h-3c-1-3 1-4 2-7z"/>',
+	bomb: '<rect x="8" y="18" width="48" height="32" rx="3" fill="#7d8a5a"/><path fill="#5c6841" d="M8 26h48v4H8zM8 38h48v4H8z"/><rect class="d" x="22" y="22" width="20" height="14" rx="2"/><path stroke="#ff5a5a" stroke-width="3" d="M26 29h12"/><path class="l" d="M42 24c8-6 10 4 6 10"/>',
+	button: '<rect class="d" x="20" y="16" width="24" height="42" rx="6"/><rect class="r" x="27" y="8" width="10" height="9" rx="2"/><path class="m" d="M24 26h16v6H24z"/>',
+	knife: '<path class="m" d="M24 34L56 8c3 9-6 22-24 32z"/><path class="d" d="M20 33l12 10-3 4-13-10z"/><path class="o" d="M20 38l7 6-13 13c-4 3-10-3-7-7z"/>',
+	katana: '<path class="m" d="M21 39L59 5c1 6-10 23-34 38z"/><path fill="#e7c04a" d="M17 38l9 8-2 2-9-8z"/><path class="r" d="M17 42l5 5L10 60l-5-5z"/>',
+	knuckle: '<path class="m" fill-rule="evenodd" d="M8 26c0-9 9-10 12-6 3-4 9-4 12 0 3-4 9-4 12 0 3-4 12-3 12 6v5c0 4-3 5-5 6-2 6-9 9-19 9s-17-3-19-9c-2-1-5-2-5-6zM18 26a4 4 0 10-8 1 4 4 0 008-1zM30 25a4 4 0 10-8 0 4 4 0 008 0zM42 25a4 4 0 10-8 0 4 4 0 008 0zM54 27a4 4 0 10-8-1 4 4 0 008 1z"/>',
+	bat: '<path class="o" d="M52 5c5-3 10 3 7 8L26 45l-7-6z"/><path class="d" d="M19 39l7 6-13 13-5-5z"/><circle class="o" cx="9" cy="57" r="4.500"/>',
+	stick: '<path class="d" d="M52 6l6 6-44 45-7-6z"/><path class="m" d="M52 6l2 2L9 53l-2-2z"/><path class="d" d="M27 24l5-5 10 10-5 5z"/>',
+	club: '<path class="m" d="M50 6l3 2-30 44-3-2z"/><path class="d" d="M20 48l5 4c-3 6-12 8-19 5 1-5 8-5 14-9zM47 4l8 5-7 11-7-5z"/>',
+	shovel: '<path class="o" d="M42 14l5 5-22 22-5-5z"/><path class="m" d="M16 32l14 14c-6 10-15 14-24 12C4 48 8 38 16 32z"/><path class="d" d="M43 9l5-5c4-1 13 8 12 12l-5 5z"/>',
+	saw: '<path class="r" d="M4 24h22v20H4z"/><path class="d" d="M8 18h14v6H8zM4 44h22v5H4z"/><path class="m" d="M26 29h32c5 0 5 9 0 9H26z"/><path stroke="#5b6479" stroke-width="2" stroke-dasharray="3 2.500" d="M27 28h31M27 39h31"/><path class="l" d="M20 20c8-8 14-2 12 9"/>',
+	tank: '<path class="r" d="M22 20h20c4 2 5 5 5 9v26c0 2-1 3-3 3H20c-2 0-3-1-3-3V29c0-4 1-7 5-9z"/><path class="d" d="M27 11h10v9H27zM36 9h12v4H36z"/><path fill="#fff" d="M17 34h30v10H17z"/><path class="l" d="M28 14C12 12 10 24 12 42"/>',
+	camera: '<path class="d" d="M6 20h12l4-7h20l4 7h12v34H6z"/><circle class="m" cx="32" cy="36" r="13"/><circle cx="32" cy="36" r="9" fill="#253c74"/><circle cx="28" cy="32" r="3" fill="#a9c4ff"/><path class="m" d="M48 25h6v4h-6z"/>',
+	goggles: '<path class="l" d="M4 28C8 16 56 16 60 28"/><path class="d" d="M7 26h50v18H38l-6-6-6 6H7z"/><circle cx="19" cy="35" r="7" fill="#54e08a"/><circle cx="45" cy="35" r="7" fill="#54e08a"/>',
+	chute: '<path fill="#ff7a3c" d="M4 28C6 12 18 6 32 6s26 6 28 22c-5-4-9-4-14 0-4-4-10-4-14 0-4-4-10-4-14 0-5-4-9-4-14 0z"/><path stroke="#dfe5f0" stroke-width="1.600" fill="none" d="M4 28l25 22M18 28l12 22M46 28L34 50M60 28L35 50"/><path class="d" d="M26 48h12v11H26z"/>',
+	flowers: '<path stroke="#4fa05a" stroke-width="3" d="M32 58L20 26M32 58V22M32 58l13-31"/><g fill="#ff6fae"><circle cx="19" cy="22" r="8"/><circle cx="46" cy="23" r="8"/></g><circle cx="32" cy="15" r="9" fill="#ffd34d"/><path fill="#f3e6d2" d="M22 42h20l-6 18h-8z"/>',
+	cane: '<path fill="none" stroke="#8a5a34" stroke-width="5.500" stroke-linecap="round" d="M20 58l16-38c3-9 16-6 14 4"/><path stroke="#e7c04a" stroke-width="6" d="M31.500 31l2-5"/>'
+};
+// by weapon id: name, picture
+var GUNS = [0, ['Brass Knuckles', 'knuckle'], ['Golf Club', 'club'], ['Nightstick', 'stick'], ['Knife', 'knife'], ['Baseball Bat', 'bat'], ['Shovel', 'shovel'], ['Pool Cue', 'stick'], ['Katana', 'katana'], ['Chainsaw', 'saw'], ['Toy', ''], ['Toy', ''], ['Toy', ''], ['Toy', ''], ['Flowers', 'flowers'], ['Cane', 'cane'], ['Grenade', 'grenade'], ['Tear Gas', 'gas'], ['Molotov', 'fire'], 0, 0, 0,
+	['Colt 45', 'pistol'], ['Silenced 9mm', 'hush'], ['Desert Eagle', 'deagle'], ['Shotgun', 'pump'], ['Sawed-off', 'sawed'], ['Combat Shotgun', 'spas'], ['Micro Uzi', 'uzi'], ['MP5', 'mp5'], ['AK-47', 'ak'], ['M4', 'm4'], ['Tec-9', 'uzi'], ['Country Rifle', 'rifle'], ['Sniper Rifle', 'sniper'], ['Rocket Launcher', 'rocket'], ['HS Rocket', 'rocket'], ['Flamethrower', 'flame'], ['Minigun', 'heavy'],
+	['Satchel Charge', 'bomb'], ['Detonator', 'button'], ['Spraycan', 'spray'], ['Extinguisher', 'tank'], ['Camera', 'camera'], ['Night Vision', 'goggles'], ['Thermal Goggles', 'goggles'], ['Parachute', 'chute']];
+GP.spray = THING.Spraycans;
+function itemPic(name) { return '<svg viewBox="0 0 64 64">' + (THING.hasOwnProperty(name) ? THING[name] : THING['?']) + '</svg>'; }
+function gunName(id) { return GUNS[id] ? GUNS[id][0] : 'Weapon ' + num(id); }
+function gunPic(id) { return '<svg class="gun" viewBox="0 0 64 64">' + (GUNS[id] && GP[GUNS[id][1]] || THING['?']) + '</svg>'; }
+
+var PACK = ['Cash', 'Pot', 'Crack', 'Ecstasy', "Khalifa's Kush", 'Materials']; // what the backpack takes, in the order of the server
+var ABOUT = {
+	'Paycheck': 'Sign it at Montreal Bank: /payday', 'Signed Paycheck': 'Bring it to the bank teller: /cashcheck', 'Toolkit': 'In a vehicle: /hotwire',
+	'ATM Card': 'Press F at an ATM and enter your PIN', "Khalifa's Kush Seeds": 'Plant them at a kush pot: crouch and press Y'
+};
+var ACT = { use: ['Use', 'check'], give: ['Give', 'gift'], put: ['Backpack', 'bag'], drop: ['Drop', 'down'], pick: ['Pick up', 'out'], take: ['Take out', 'out'], hold: ['Take in hand', 'target'], wput: ['Backpack', 'bag'], wtake: ['Take out', 'out'] };
+var BAGCELLS = 36, bag = { on: false }, seats = null, bagKey = 0;
+
+// Where the player put an item in the grid: only for the eye, so it stays on this device.
+function bagSeats() {
+	if (!seats) {
+		try { seats = JSON.parse(localStorage.getItem('bag')); } catch (e) { seats = null; }
+		if (!seats || typeof seats !== 'object') seats = {};
+	}
+	return seats;
+}
+function few(n) { return n >= 1000000 ? Math.floor(n / 100000) / 10 + 'M' : n >= 100000 ? Math.floor(n / 1000) + 'K' : commas(n); }
+function weigh(w) { return w ? (w / 100).toFixed(w % 100 ? w % 10 ? 2 : 1 : 0) + ' kg' : ''; }
+function many(o, n) { return o.n === 'Cash' || o.n === 'Dirty Money' ? money(n) : commas(n) + ' x ' + o.n; }
+
+function bagFit() {
+	var w = window.innerWidth || 800, h = window.innerHeight || 400, b = $('vbox'), f, W, H2, n = 6, small = h < 560;
+	if (!b) return;
+	if (small) { f = Math.max(9.5, Math.min(14, h / 33)); W = Math.min(w - 14, f * 92); H2 = h - 12; }
+	else { f = Math.max(9, Math.min(24, w / 104, h / 58)); W = Math.min(w * 0.97, f * 100); H2 = Math.min(h * 0.95, f * 54); }
+	if (small && W / f < 62) n = 5;
+	b.className = (small ? 'small ' : '') + (bag.look ? 'look' : '');
+	b.style.cssText = 'width:' + Math.round(W) + 'px;height:' + Math.round(H2) + 'px;left:' + Math.round((w - W) / 2) + 'px;top:' + Math.round((h - H2) / 2) + 'px;font-size:' + f.toFixed(2) + 'px';
+	W = (bag.look ? Math.min(W, f * 44) : (W - f * (small ? 12.7 : 15.3)) / 2) - f * (small ? 1.4 : 2) - f * 0.42 * (n - 1);
+	b.style.setProperty('--n', n);
+	b.style.setProperty('--r', Math.floor(W / n) + 'px');
+}
+
+// Writes only the cells that are different: [class, key, inside]
+function cells(id, list) {
+	var box = $(id), i, e, s;
+	while (box.children.length > list.length) box.removeChild(box.lastChild);
+	for (i = 0; i < list.length; i++) {
+		e = box.children[i] || box.appendChild(document.createElement('div'));
+		s = list[i].join('|');
+		if (e.was === s) continue;
+		e.was = s;
+		e.className = 'vc ' + list[i][0];
+		if (list[i][1]) e.setAttribute('data-k', list[i][1]); else e.removeAttribute('data-k');
+		e.setAttribute('data-i', i);
+		e.innerHTML = list[i][2];
+	}
+}
+function cell(o) {
+	var on = bag.sel === o.k ? 'on ' : '', left;
+	if (o.id) return [on, o.k, gunPic(o.id) + (o.hand ? '<q>IN HAND</q>' : '') + (o.id > 15 && o.id < 44 ? '<em>' + few(o.q) + '</em>' : '') + '<b>' + esc(gunName(o.id)) + '</b>' + bar(o.d)];
+	if (o.l >= 0) left = o.l * 100 / (/paycheck/i.test(o.n) ? 72 : 48);
+	return [on + (o.t === 'a' && !o.q ? 'zero' : ''), o.k, itemPic(o.n) + '<em>' + (o.n === 'Cash' ? '$' : '') + few(o.q) + '</em><u>' + weigh(o.w) + '</u><b>' + esc(o.n) + '</b>' + (left === undefined ? '' : bar(left))];
+}
+function bar(p) { p = Math.max(3, Math.min(100, num(p))); return '<s class="' + (p < 20 ? 'low' : p < 50 ? 'half' : '') + '" style="width:' + p + '%"></s>'; }
+
+// The lists of the server become things with a key that stays the same when the slots move up.
+function bagSort() {
+	var seen = {}, seat = bag.look ? {} : bagSeats(), grid = [], next = 0, all = {}, i;
+	function add(o) { all[o.k] = o; return o; }
+	bag.things = { p: bag.p.map(function (r) {
+		seen[r[1]] = (seen[r[1]] || 0) + 1;
+		return add({ t: 'p', k: 'p:' + r[1] + '#' + seen[r[1]], s: num(r[0]), n: r[1], q: num(r[2]), w: num(r[3]), l: num(r[4]), no: num(r[5]), f: num(r[6]) });
+	}), g: bag.g.map(function (r) { return add({ t: 'g', k: 'g:' + r[0] + ':' + r[1], s: num(r[0]), n: r[1], q: num(r[2]), w: 0, l: -1 }); }),
+	w: bag.w.map(function (r) { return add({ t: 'w', k: 'w:' + r[0] + ':' + r[1], s: num(r[0]), id: num(r[1]), n: gunName(num(r[1])), q: num(r[2]), d: num(r[3]), hand: r[4] === '1' }); }),
+	b: bag.b.map(function (r) { return add({ t: 'b', k: 'b:' + r[0] + ':' + r[1], s: num(r[0]), id: num(r[1]), n: gunName(num(r[1])), q: num(r[2]), d: num(r[3]) }); }),
+	a: PACK.map(function (n, i) { return add({ t: 'a', k: 'a:' + i, s: i, n: n, q: bag.a[i] || 0, max: bag.h[6 + i] || 0, l: -1 }); }) };
+	bag.things.p.forEach(function (o) { i = seat[o.k]; if (i >= 0 && i < BAGCELLS && !grid[i]) { grid[i] = o; o.c = i; } });
+	bag.things.p.forEach(function (o) { if (o.c === undefined) { while (grid[next]) next++; grid[next] = o; o.c = next; } seat[o.k] = o.c; });
+	bag.grid = grid; bag.all = all;
+	if (!all[bag.sel]) bag.sel = '';
+}
+function bagDraw() {
+	var h = bag.h, list = [], i;
+	clearTimeout(bag.t); bag.t = 0;
+	if (!bag.on) return;
+	if (bag.drag) { bag.late = true; return; } // the thing under the finger must stay
+	bag.late = false;
+	bagSort();
+	$('vkg').innerHTML = '<i>' + (weigh(h[0]) || '0 kg') + '</i>' + (h[1] ? ' / ' + commas(h[1]) + ' kg' : '');
+	i = $('vbar'); i.style.width = (h[1] ? Math.min(100, h[0] / h[1]) : 0) + '%'; i.className = h[1] && h[0] / h[1] > 90 ? 'full' : '';
+	for (i = 0; i < Math.max(BAGCELLS, bag.grid.length); i++) list.push(bag.grid[i] ? cell(bag.grid[i]) : ['', '', '']);
+	cells('vpg', list);
+	if (bag.look) return bagMid();
+	if (bag.things.w.length) { if ($('va').querySelector('p')) $('va').innerHTML = ''; cells('va', bag.things.w.map(cell)); }
+	else $('va').innerHTML = '<p>No weapons with you</p>';
+	bagRight();
+	bagMid();
+}
+function bagRight() {
+	var worn = bag.h[3] && bag.h[4], pack = bag.tab === 'b', list, i;
+	cls($('vtg'), 'on', !pack); cls($('vtb'), 'on', pack);
+	$('vtg').textContent = 'Ground' + (bag.g.length ? ' (' + bag.g.length + ')' : '');
+	$('vwear').hidden = !pack || !worn;
+	$('vno').hidden = !pack || !!worn; $('vrg').hidden = !!(pack && !worn);
+	if (pack && !worn) { i = bag.h[3] ? 'You are not wearing your backpack<button class="vb first" data-a="vwear">Wear it</button>' : 'You have no backpack'; if ($('vno').was !== i) { $('vno').was = i; $('vno').innerHTML = ico('bag') + '<div>' + i + '</div>'; } return; }
+	if (pack) {
+		list = bag.things.a.map(cell);
+		for (i = 0; i < bag.h[5]; i++) list.push(['none', '', gunPic(24)]);
+		bag.things.b.forEach(function (o) { list[6 + o.s] = cell(o); });
+	}
+	else { list = bag.things.g.map(cell); while (list.length < BAGCELLS + 6) list.push(['', '', '']); }
+	cells('vrg', list);
+}
+function bagActs(o) {
+	var worn = bag.h[3] && bag.h[4], r = [];
+	if (bag.look) return r;
+	if (o.t === 'p') { if (o.f & 1) r.push('use'); if (o.f & 2) r.push('give'); if (worn && PACK.indexOf(o.n) >= 0) r.push('put'); if (o.f & 4) r.push('drop'); }
+	else if (o.t === 'g') r.push('pick');
+	else if (o.t === 'a') { if (o.q) r.push('take'); }
+	else if (o.t === 'b') r.push('wtake');
+	else { r.push('hold'); if (worn) r.push('wput'); }
+	return r;
+}
+function bagMid() {
+	var o = bag.all[bag.sel], html, t = '';
+	if (!o) html = '<div class="vi">' + ico(bag.look ? 'eye' : 'bag').replace('class="i"', 'style="width:3em;height:3em;fill:none;stroke:#8f99c0;stroke-width:1.500"') + '<p>' + (bag.look ? 'You can only look at these pockets' : app ? 'Tap an item, or drag it to the other side' : 'Drag an item to the other side, or click it') + '</p></div>';
+	else {
+		if (o.id) t = (o.id > 15 && o.id < 44 ? '<p>' + commas(o.q) + ' ammo</p>' : '') + '<p' + (o.d < 20 ? ' class="bad"' : '') + '>Durability ' + o.d + '%</p>';
+		else {
+			t = '<p>' + (o.n === 'Cash' || o.n === 'Dirty Money' ? money(o.q) : commas(o.q) + (o.q === 1 ? ' pc' : ' pcs')) + (o.w ? ' &middot; ' + weigh(o.w) : '') + '</p>';
+			if (o.t === 'a') t += '<p>Room for ' + few(Math.max(0, o.max - o.q)) + ' more</p>';
+			if (o.no) t += '<p>No. ' + ('00000' + o.no).slice(-6) + '</p>';
+			if (o.l >= 0) t += '<p' + (o.l < 10 ? ' class="bad"' : '') + '>' + (o.l ? (/paycheck/i.test(o.n) ? 'Valid for ' : 'Fresh for ') + plural(o.l, 'playing hour') : /paycheck/i.test(o.n) ? 'Expired' : 'Spoiled') + '</p>';
+			if (ABOUT[o.n]) t += '<p>' + ABOUT[o.n] + '</p>';
+		}
+		html = '<div class="vi">' + (o.id ? gunPic(o.id) : itemPic(o.n)) + '<b>' + esc(o.n) + '</b>' + t + '</div>' + bagActs(o).map(function (a, i) {
+			return '<button class="vb ' + (i ? '' : 'first') + '" data-a="vact" data-v="' + a + '" data-z="' + a + '">' + ico(ACT[a][1]) + (a === 'hold' && o.hand ? 'Put away' : ACT[a][0]) + '</button>';
+		}).join('');
+	}
+	html += '<button class="vb bye" data-a="vclose">' + ico('x') + 'Close' + (app ? '' : '<kbd>Y</kbd>') + '</button>';
+	if ($('vmid').was !== html) { $('vmid').was = html; $('vmid').innerHTML = html; }
+}
+
+function bagSay(kind, text) {
+	var e = $('vsay');
+	clearTimeout(bag.sayT);
+	e.className = kind === 'ok' || kind === 'error' ? kind : '';
+	e.textContent = text; e.hidden = false;
+	bag.sayT = setTimeout(function () { if ($('vsay')) $('vsay').hidden = true; }, 2600);
+}
+function bagOff() {
+	clearTimeout(bag.t); clearTimeout(bag.sayT); clearTimeout(bag.drag && bag.drag.t); clearTimeout(bagKey); bagKey = 0;
+	bag = { on: false, tab: bag.tab };
+	$('inv').className = ''; $('inv').innerHTML = ''; $('inv').hidden = true;
+	cls(document.body, 'baggy', false);
+}
+function bagClose() {
+	if (!bag.on) return;
+	bagOff();
+	if (pc && pc.set_focus && !open) pc.set_focus(false); // the game gets its keys back at once
+	send('bag.close');
+}
+function bagOn(look, name) {
+	var told, tab = bag.tab;
+	bagOff();
+	bag = { on: true, look: look, tab: tab || 'g', h: [], a: [], p: [], g: [], w: [], b: [], n: null, all: {}, grid: [], sel: '', at: Date.now(), y: 0, sent: 0 };
+	$('inv').innerHTML = '<div id="vbox"><div id="vl" class="vp" data-z="left"><div class="vh"><b>' + (look ? esc(name) : 'POCKETS') + '</b><span id="vkg"></span></div><div class="vm"><i id="vbar"></i></div><div id="vpg" class="vg"></div><div id="va" data-z="arms"></div></div>' +
+		'<div id="vmid"></div><div id="vr" class="vp" data-z="right"><div class="vh"><div class="vt"><button id="vtg" data-a="vtab" data-v="g"></button><button id="vtb" data-a="vtab" data-v="b">Backpack</button></div><button id="vwear" class="vx" data-a="vwear" hidden>Take off</button></div><div id="vno" hidden></div><div id="vrg" class="vg"></div></div>' +
+		'<div id="vask" hidden></div><div id="vsay" hidden></div></div><div id="vghost" hidden></div>';
+	$('inv').hidden = false;
+	cls(document.body, 'baggy', true);
+	bagFit();
+	// only when it is really on the screen the server gives it the mouse or the touches
+	told = function () { if (!bag.on || told.done) return; told.done = true; bagDraw(); $('inv').className = 'in'; send('bag.on', 0); };
+	bag.t = setTimeout(bagDraw, 15);
+	requestAnimationFrame(function () { requestAnimationFrame(told); });
+	setTimeout(told, 700);
+}
+H.bag = function (p, text) {
+	var k = p[1], f = num(p[2]);
+	if (k === 'off') { if (bag.on) bagOff(); return; }
+	if (k === 'on') return bagOn(p[2] === '1', p.slice(3).join('|'));
+	if (!bag.on) return;
+	if (k === 'say') return bagSay(p[2], p.slice(3).join('|'));
+	if (k === 'h' || k === 'a') bag[k] = p.slice(2).map(num);
+	else if (/^[pgwbn]$/.test(k)) {
+		if (f & 1 || !bag.part) bag.part = [];
+		text = text.slice(('bag|' + k + '|' + p[2] + '|').length);
+		if (text) text.split('~').forEach(function (r) { bag.part.push(r.split('|')); });
+		if (!(f & 2)) return;
+		bag[k] = bag.part; bag.part = null;
+		if (k === 'n') { if (bag.ask && bag.ask.who) bagWho(); return; }
+	}
+	if (!bag.t) bag.t = setTimeout(bagDraw, 15); // once for all messages that come together
+};
+
+// ---- what to do with a thing
+function bagAct(kind, o) {
+	var most, a;
+	if (!o || bagActs(o).indexOf(kind) < 0) return;
+	if (!bag.h[2]) return bagSay('error', "You can't do that right now.");
+	if (o.n === 'ATM Card') most = 1; // the server asks which card
+	else most = kind === 'put' ? Math.min(o.q, (a = bag.all['a:' + PACK.indexOf(o.n)]).max - a.q) : o.q;
+	if (kind === 'put' && most < 1) return bagSay('error', 'Your backpack is full of that.');
+	if (!/^(give|drop|put|take)$/.test(kind)) return bagGo(kind, o, 1);
+	bag.ask = { kind: kind, o: o, most: most, v: kind === 'put' || kind === 'take' ? most : 1, fresh: true };
+	if (most > 1) bagHowMany(); else bagYes();
+}
+function bagHowMany() {
+	var a = bag.ask, keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, 'del'];
+	$('vask').innerHTML = '<div id="vq" class="keys"><div class="qh">' + itemPic(a.o.n) + '<b>' + ACT[a.kind][0].replace('Backpack', 'Into the backpack') + '<br>' + esc(a.o.n) + '</b></div><div class="qa"><div id="vnum"></div><div id="vtrack"><div><i></i></div></div><div class="qk set"><button data-a="vset" data-v="1">One</button><button data-a="vset" data-v="' + Math.max(1, Math.floor(a.most / 2)) + '">Half</button><button data-a="vset" data-v="' + a.most + '">All</button></div>' +
+		(app ? '<div class="qb"><button class="vb" data-a="vno">Cancel</button><button class="vb first" data-a="vyes">OK</button></div>' : '') + '</div><div class="qk">' + keys.map(function (k) { return '<button data-a="vkey" data-v="' + k + '">' + (k === 'del' ? '&#9003;' : k) + '</button>'; }).join('') + '</div>' +
+		(app ? '' : '<div class="qb"><button class="vb" data-a="vno">Cancel</button><button class="vb first" data-a="vyes">OK</button></div>') + '</div>';
+	$('vask').hidden = false;
+	bagCount(a.v);
+}
+function bagCount(v) {
+	var a = bag.ask;
+	a.v = Math.max(0, Math.min(a.most, num(v)));
+	$('vnum').innerHTML = (a.o.n === 'Cash' ? '$' : '') + commas(a.v) + ' <small>of ' + few(a.most) + '</small>';
+	$('vtrack').querySelector('i').style.width = (a.most > 1 ? Math.max(0, a.v - 1) * 100 / (a.most - 1) : 100) + '%';
+	document.querySelector('[data-a="vyes"]').disabled = !a.v;
+}
+function bagYes() {
+	var a = bag.ask;
+	if (!a || !a.v) return;
+	if (a.kind !== 'give') { bagNo(); return bagGo(a.kind, a.o, a.v); }
+	a.who = true; bag.n = null;
+	send('bag.near');
+	$('vask').innerHTML = '<div id="vq"><div class="qh">' + itemPic(a.o.n) + '<b>Give ' + esc(many(a.o, a.v)) + ' to</b></div><div id="vnear"></div><div class="qb"><button class="vb" data-a="vno">Cancel</button><button class="vb" data-a="vnear">' + ico('again') + 'Look again</button></div></div>';
+	$('vask').hidden = false;
+	bagWho();
+}
+function bagWho() {
+	$('vnear').innerHTML = !bag.n ? LOADING : bag.n.map(function (r, i) { return '<button data-a="vwho" data-v="' + i + '">' + ico('user') + esc(r[1]) + '<small>ID ' + num(r[0]) + '</small></button>'; }).join('') || '<p>Nobody is close to you. Stand next to the player and look again.</p>';
+}
+function bagNo() { bag.ask = null; $('vask').hidden = true; $('vask').innerHTML = ''; }
+function bagGo(kind, o, n, who) {
+	var t = Date.now();
+	if (t - bag.sent < 200) return; // a double tap is one time
+	bag.sent = t;
+	if (kind === 'use') send('bag.use', o.s + '|' + o.n);
+	else if (kind === 'drop') send('bag.drop', [o.s, n, o.n].join('|'));
+	else if (kind === 'give') send('bag.give', [o.s, n, who[0], who[1], o.n].join('|'));
+	else if (kind === 'pick') send('bag.pick', o.s + '|' + o.n);
+	else if (kind === 'put') send('bag.put', PACK.indexOf(o.n) + '|' + n);
+	else if (kind === 'take') send('bag.take', o.s + '|' + n);
+	else send('bag.' + kind, o.s + '|' + o.id);
+}
+A.vclose = bagClose;
+A.vact = function (v) { bagAct(v, bag.all[bag.sel]); };
+A.vtab = function (v) { bag.tab = v; bagDraw(); };
+A.vwear = function () { if (Date.now() - bag.sent > 600) { bag.sent = Date.now(); send('bag.wear', 0); } };
+A.vset = function (v) { bag.ask.fresh = true; bagCount(v); };
+A.vkey = function (k) {
+	var a = bag.ask, s = a.fresh ? '' : String(a.v);
+	a.fresh = false;
+	bagCount(k === 'C' ? 0 : k === 'del' ? String(a.v).slice(0, -1) : s + k);
+};
+A.vyes = bagYes;
+A.vno = bagNo;
+A.vnear = function () { bag.n = null; bagWho(); send('bag.near'); };
+A.vwho = function (v) { var a = bag.ask, r = bag.n && bag.n[num(v)]; if (!a || !r) return; bagNo(); bagGo('give', a.o, a.v, r); };
+
+// ---- dragging, with a mouse or a finger. A finger that moves up or down scrolls; sideways, or held for a moment, it drags.
+// What happens when o is let go over a zone: an action, 'seat', or a text that says why nothing does.
+function bagZone(o, z) {
+	if (ACT[z]) return bagActs(o).indexOf(z) >= 0 ? z : '';
+	if (z === 'left' || z === 'arms') return o.t === 'g' ? 'pick' : o.t === 'a' ? o.q ? 'take' : '' : o.t === 'b' ? 'wtake' : o.t === 'p' && z === 'left' ? 'seat' : '';
+	if (z !== 'right' || o.t === 'g' || o.t === 'a' || o.t === 'b') return '';
+	if (bag.tab === 'g') return o.t === 'w' ? 'Weapons can\'t be dropped here.' : o.f & 4 ? 'drop' : 'That item can\'t be dropped.';
+	if (!(bag.h[3] && bag.h[4])) return 'Wear your backpack first.';
+	return o.t === 'w' ? 'wput' : PACK.indexOf(o.n) >= 0 ? 'put' : 'The backpack is for cash, drugs, materials and weapons.';
+}
+function bagOver(x, y) {
+	var d = bag.drag, e = document.elementFromPoint(x, y), t, z;
+	if (!e || !e.closest) return;
+	t = e.closest('[data-a="vtab"]');
+	if (t && t.getAttribute('data-v') !== bag.tab && /[pw]/.test(d.o.t)) { bag.tab = t.getAttribute('data-v'); bagRight(); }
+	z = e.closest('[data-z]');
+	if (z && !(ACT[t = bagZone(d.o, z.getAttribute('data-z'))])) z = null;
+	if (d.z !== z) { if (d.z) d.z.classList.remove('ok'); if (z) z.classList.add('ok'); d.z = z; }
+}
+function bagLift() {
+	var d = bag.drag, g = $('vghost');
+	clearTimeout(d.t);
+	d.live = true;
+	d.c.classList.add('lift');
+	bag.sel = d.o.k; bagMid();
+	g.style.fontSize = $('vbox').style.fontSize;
+	g.innerHTML = d.o.id ? gunPic(d.o.id) : itemPic(d.o.n);
+	g.hidden = false;
+	bagMove(d.x, d.y);
+}
+function bagMove(x, y) { $('vghost').style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'; bagOver(x, y); }
+function bagLand(o, x, y) {
+	var e = document.elementFromPoint(x, y), z = e && e.closest ? e.closest('[data-z]') : null, what, seat = bagSeats(), there;
+	if (!z) return;
+	what = bagZone(o, z.getAttribute('data-z'));
+	if (ACT[what]) return bagAct(what, o);
+	if (what !== 'seat') { if (what) bagSay('error', what); return; }
+	e = e.closest('#vpg .vc');
+	if (!e) return;
+	x = num(e.getAttribute('data-i')); there = bag.grid[x];
+	if (x >= BAGCELLS || there === o) return;
+	seat[o.k] = x;
+	if (there) seat[there.k] = o.c;
+	try { localStorage.setItem('bag', JSON.stringify(seat)); } catch (err) { /* then it is only for now */ }
+}
+function bagTap(o) {
+	var t = Date.now(), quick = { p: 'use', g: 'pick', a: 'take', w: 'hold', b: 'wtake' }[o.t];
+	if (bag.last === o.k && t - bag.lastAt < 350) { bag.last = ''; bagAct(quick, o); return; }
+	bag.last = o.k; bag.lastAt = t;
+	bag.sel = o.k;
+	bagDraw();
+}
+function bagEnd(e, lost) {
+	var d = bag.drag;
+	bag.slide = false;
+	if (!d || e.pointerId !== d.id) return;
+	clearTimeout(d.t);
+	bag.drag = null;
+	if (d.live) {
+		$('vghost').hidden = true;
+		d.c.classList.remove('lift');
+		if (d.z) d.z.classList.remove('ok');
+		if (!lost) bagLand(d.o, e.clientX, e.clientY);
+		bagDraw();
+	}
+	else { if (!lost) bagTap(d.o); if (bag.late) bagDraw(); }
+}
+function bagSlide(x) { var r = $('vtrack').getBoundingClientRect(); bag.ask.fresh = true; bagCount(1 + Math.round((bag.ask.most - 1) * Math.max(0, Math.min(1, (x - r.left) / r.width)))); }
+$('inv').addEventListener('pointerdown', function (e) {
+	var c, o;
+	if (!bag.on || bag.drag || e.button > 0) return;
+	if (e.target.closest('#vtrack')) { bag.slide = true; bagSlide(e.clientX); return; }
+	c = e.target.closest('.vc[data-k]'); o = c && bag.all[c.getAttribute('data-k')];
+	if (!o || !$('vask').hidden) return;
+	bag.drag = { o: o, c: c, id: e.pointerId, x: e.clientX, y: e.clientY, live: false, finger: e.pointerType !== 'mouse' };
+	if (bag.drag.finger && !bag.look) bag.drag.t = setTimeout(function () { if (bag.drag && !bag.drag.live) bagLift(); }, 260);
+});
+document.addEventListener('pointermove', function (e) {
+	var d = bag.drag, dx, dy;
+	if (bag.slide && bag.ask) return bagSlide(e.clientX);
+	if (!d || e.pointerId !== d.id) return;
+	if (d.live) return bagMove(e.clientX, e.clientY);
+	dx = Math.abs(e.clientX - d.x); dy = Math.abs(e.clientY - d.y);
+	if (bag.look ? dx + dy > 12 : d.finger && dy > 9 && dy > dx && !d.c.closest('#va')) return bagEnd(e, true); // it scrolls
+	if (dx + dy > (d.finger ? 10 : 6)) { d.x = e.clientX; d.y = e.clientY; bagLift(); }
+});
+document.addEventListener('pointerup', function (e) { bagEnd(e, false); });
+document.addEventListener('pointercancel', function (e) { bagEnd(e, true); });
+document.addEventListener('touchmove', function (e) { if (bag.drag && bag.drag.live || bag.slide) e.preventDefault(); }, { passive: false });
+
+// Y, TAB and ESCAPE close it, when they are let go, so the game does not see the same press. The Y that opened it can still be down.
+document.addEventListener('keydown', function (e) {
+	var t = Date.now(), fresh, k = e.key;
+	if (!bag.on || open) return;
+	if (k === 'Tab') e.preventDefault();
+	if (bag.ask) {
+		if (k === 'Escape') { e.preventDefault(); bagNo(); }
+		else if (!bag.ask.who && /^[0-9]$/.test(k)) A.vkey(k);
+		else if (!bag.ask.who && k === 'Backspace') A.vkey('del');
+		else if (!bag.ask.who && k === 'Enter') { e.preventDefault(); bagYes(); }
+		return;
+	}
+	if (!/^(y|Y|Tab|Escape)$/.test(k)) return;
+	fresh = !e.repeat && (k === 'Escape' || t - bag.y > 600 && t - bag.at > 600);
+	bag.y = t;
+	if (fresh && !bagKey) bagKey = setTimeout(bagClose, 500); // a browser that does not tell when it is let go
+});
+document.addEventListener('keyup', function (e) { if (bagKey && /^(y|Y|Tab|Escape)$/.test(e.key)) { clearTimeout(bagKey); bagKey = 0; bagClose(); } });
+
 function typingNow() { cls(document.body, 'typing', !!app && /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName)); }
 document.addEventListener('focusin', typingNow);
 document.addEventListener('focusout', function () { setTimeout(typingNow, 60); });
@@ -2537,6 +3100,7 @@ function layout() {
 	ytPlace();
 	cinePlace();
 	kioFit();
+	bagFit();
 }
 
 // The page is open all the time; the phone on it only when the server says so. "phone.on" tells the server that the phone
