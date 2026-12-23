@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Montreal RP: play on Android and Windows</title>
+<meta name="description" content="Montreal Global City Roleplay, a Filipino GTA San Andreas roleplay server. Get the app for Android or the launcher for Windows.">
+<meta name="theme-color" content="#06060F">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Montreal RP">
+<meta property="og:description" content="A Filipino GTA San Andreas roleplay server for Android and Windows.">
+<meta property="og:url" content="https://astin03.github.io/montreal-mobile-files/">
+<meta property="og:image" content="https://astin03.github.io/montreal-mobile-files/site/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="site/logo.webp">
+<link rel="preload" href="site/display.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="site/city.webp" as="image">
+<style>
+/* Montserrat (SIL Open Font License), only the letters this page needs */
+@font-face{font-family:Display;font-display:swap;src:url(site/display.woff) format("woff")}
+@font-face{font-family:Text;font-weight:500;font-display:swap;src:url(site/text.woff) format("woff")}
+@font-face{font-family:Text;font-weight:700;font-display:swap;src:url(site/bold.woff) format("woff")}
+:root{--night:#06060F;--dusk:#140B2E;--text:#fff;--soft:#C3C1DC;--cyan:#28E8FF;--violet:#8C46FF;--pink:#F028FF;--amber:#FFB45A;--line:#ffffff1f;
+--neon:linear-gradient(90deg,#28E8FF,#7D6BFF 52%,#F028FF);--edge:max(20px,calc(50vw - 640px));--slant:-12deg}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%}
+body{background:var(--night);color:var(--text);font:500 16px/1.6 Text,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+h1,h2,h3,.names{font-family:Display,Text,system-ui,sans-serif;font-weight:400;font-style:italic;text-transform:uppercase;line-height:.98;text-wrap:balance}
+h2{font-size:clamp(34px,5.4vw,68px)}
+h3{font-size:clamp(26px,3vw,40px)}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:4px;border-radius:6px}
+
+/* ---- buttons: the slanted bars of the speedometer ---- */
+.btn{position:relative;z-index:0;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:60px;padding:10px 25px;font-weight:700;font-size:16px;line-height:1.2;text-decoration:none;color:#0a0618;white-space:nowrap;border:0;background:none;cursor:pointer}
+.btn::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:9px;transform:skewX(var(--slant));background:var(--neon);box-shadow:0 10px 34px #8c46ff66;transition:box-shadow .2s,filter .2s}
+.btn:hover::before{filter:brightness(1.12);box-shadow:0 12px 46px #b13cff99}
+.btn:active::before{filter:brightness(.92)}
+.btn.alt{color:#fff}
+.btn.alt::before{background:#0b0a20b8;box-shadow:inset 0 0 0 2px #ffffff52}
+.btn.alt:hover::before{box-shadow:inset 0 0 0 2px var(--cyan);filter:none}
+.btn svg{width:23px;height:23px;fill:currentColor;flex:none}
+.btn:focus-visible{outline:0}.btn:focus-visible::before{outline:3px solid var(--cyan);outline-offset:4px}
+
+/* ---- top bar ---- */
+.bar{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;gap:30px;padding:12px var(--edge);transition:background .25s}
+.bar.on{background:#06060fe8;box-shadow:0 1px 0 var(--line)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;margin-right:auto;line-height:1.2;font-size:13px;color:var(--soft)}
+.brand b{display:block;font-size:17px;color:#fff}
+.brand img{width:46px;height:46px}
+.bar nav{display:flex;gap:28px}
+.bar nav a{text-decoration:none;font-weight:700;font-size:15px;color:#e4e3f3;padding:10px 0}
+.bar nav a:hover{color:var(--cyan)}
+
+/* ---- first screen ---- */
+.hero{position:relative;min-height:min(100svh,980px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);align-items:center;gap:32px;padding:110px var(--edge) 90px;overflow:hidden;isolation:isolate}
+.sky{position:absolute;inset:-3%;z-index:-3;background:url(site/city.webp) 72% 40%/cover;will-change:transform}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#06060fe0 8%,#06060f8f 42%,#06060f1a 75%),linear-gradient(#06060f8c,#06060f00 26%,#06060f00 68%,#06060F)}
+#rain{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+h1{font-size:clamp(46px,6.5vw,104px);line-height:.92}
+h1 em{display:block;font-style:inherit;padding-right:.12em;background:var(--neon);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 26px #8c46ff8c)}
+.hero p{max-width:33em;margin:24px 0 32px;font-size:clamp(16px,1.35vw,19px);color:#dcdaf0}
+.go{display:flex;flex-wrap:wrap;gap:16px 20px;padding-left:6px}
+.hero .ver{margin:22px 0 0;font-size:14px;color:var(--soft)}
+.note{margin:24px 0 0;max-width:34em;padding:14px 18px;border-radius:10px;background:#ffb45a;color:#1d1002;font-weight:700;font-size:15px}
+.note a{display:inline-block;padding:4px 0}
+.rig{position:relative;perspective:1500px;margin-right:calc(var(--edge)*-.45)}
+.rig .win{width:100%;border-radius:14px;transform:rotateY(-15deg) rotateX(4deg);box-shadow:0 0 0 1px #ffffff2e,0 40px 90px #000c,0 0 90px #8c46ff40}
+.handset{padding:1.5% 1.7%;border-radius:clamp(18px,2.6vw,34px);background:#08080f;box-shadow:0 0 0 1px #ffffff57,0 30px 70px #000d}
+.handset img{border-radius:clamp(12px,1.9vw,25px);width:100%}
+.rig .handset{position:absolute;left:-7%;bottom:-19%;width:68%}
+
+/* ---- scenes ---- */
+.city{padding:72px 0 40px}
+.head{display:flex;align-items:end;justify-content:space-between;gap:24px;padding:0 var(--edge);margin-bottom:26px}
+.arrows{display:flex;gap:16px;flex:none}
+.arrows .btn{min-height:50px;padding:0 20px}
+.arrows .btn[disabled]{opacity:.35;cursor:default}
+.reel{list-style:none;display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--edge);padding:6px var(--edge) 30px;scrollbar-width:none}
+.reel::-webkit-scrollbar{display:none}
+.scene{position:relative;flex:none;width:min(1040px,84vw);height:clamp(430px,64vh,600px);scroll-snap-align:start;border-radius:22px;overflow:hidden;isolation:isolate}
+.scene .words{position:absolute;left:44px;bottom:40px;width:min(370px,42%);z-index:2}
+.scene p{margin-top:14px;color:#efedfb}
+.s-phone{background:linear-gradient(155deg,#1b1a5e,#6b2f93 48%,#e0668b 82%,#ffb067)}
+.s-phone img{position:absolute;width:280px;top:46px;filter:drop-shadow(0 24px 40px #0b062ba6)}
+.s-phone .one{right:70px}.s-phone .two{right:330px;top:120px;transform:rotate(-7deg)}
+.s-bag{background:linear-gradient(135deg,#0a4f7d,#2b2fa6 45%,#6a2bd1)}
+.s-bag img{position:absolute;right:48px;top:44px;height:calc(100% - 88px);width:auto;max-width:none;border-radius:14px;box-shadow:0 0 0 1px #ffffff3d,0 30px 70px #0009}
+.s-drive::after{content:"";position:absolute;inset:35% 0 0;z-index:1;background:linear-gradient(#08071900,#080719f2 72%)}
+.s-drive{background:#120824 url(site/sunset.webp) center 60%/cover}
+.s-drive .dash{position:absolute;right:52px;bottom:38px;width:min(430px,46%);z-index:2}
+.s-drive .rings{position:absolute;right:52px;top:40px;width:min(430px,46%);z-index:2}
+.s-cine{background:linear-gradient(#0b0a2c,#3a1762 45%,#a03372 66%,#0b0a22 66.3%,#0b0a22)}
+.s-cine .sun{display:none;position:absolute;right:6%;bottom:33.8%;width:52%;aspect-ratio:2;border-radius:999px 999px 0 0;opacity:.9;background:linear-gradient(#ffd66b,#ff6c8c)}
+.s-cine img{position:absolute;right:52px;top:64px;width:54%;border-radius:14px;box-shadow:0 0 70px #c43bff8c}
+.s-cine .legs{position:absolute;right:calc(52px + 27% - 120px);top:200px;bottom:18%;width:240px;border:solid #17122e;border-width:0 14px}
+.s-food{background:radial-gradient(70% 90% at 78% 30%,#8a1364,#1a0716 72%)}
+.s-food .menu{position:absolute;right:70px;top:0;height:100%;width:auto;box-shadow:0 0 90px #ff3fd066}
+.s-food .sign{position:absolute;left:44px;top:40px;width:min(400px,38%);border-radius:12px;box-shadow:0 0 60px #ff3fd05c}
+
+/* ---- roles ---- */
+.roles{padding:90px var(--edge) 110px}
+.roles h2{margin-bottom:46px}
+.roles div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;padding:26px 0;border-top:1px solid var(--line)}
+.roles dt{color:var(--soft);font-size:16px;padding-top:.45em}
+.names{font-size:clamp(22px,2.9vw,38px);line-height:1.22}
+.names span{white-space:nowrap}
+.names span:not(:last-child)::after{content:"/";color:var(--c);margin:0 .06em 0 .24em}
+
+/* ---- download: two sides of one slanted cut ---- */
+.get{position:relative;display:grid;grid-template-columns:1fr 1fr;isolation:isolate;overflow:hidden}
+.get h2{grid-column:1/-1;padding:84px var(--edge) 0}
+.side{position:relative;padding:44px 70px 96px var(--edge)}
+.side+.side{padding:44px var(--edge) 96px 70px}
+.get::before,.get::after{content:"";position:absolute;inset:0;z-index:-1}
+.get::before{background:linear-gradient(180deg,#0b2750,#081226)}
+.get::after{background:linear-gradient(180deg,#4a1268,#170823);clip-path:polygon(calc(50% + 90px) 0,100% 0,100% 100%,calc(50% - 90px) 100%)}
+.pic{height:300px;display:flex;align-items:center;margin-bottom:34px}
+.pic .win{border-radius:12px;box-shadow:0 0 0 1px #ffffff2e,0 24px 60px #0009;max-height:300px;width:auto}
+.pic .handset{width:100%;max-width:560px}
+.meta{margin:10px 0 24px;color:#d5d3ea}
+.os{display:flex;align-items:center;gap:.4em}.os svg{width:1.15em;height:1.15em;fill:currentColor;flex:none}
+.side .btn{margin-left:6px}
+ol{list-style:none;counter-reset:n;margin-top:34px;display:grid;gap:18px;max-width:500px}
+li.step{counter-increment:n;display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start;color:#d5d3ea}
+li.step::before{content:counter(n);height:44px;display:grid;place-items:center;font-weight:700;color:#0a0618;background:var(--c);clip-path:polygon(50% 0,94% 25%,94% 75%,50% 100%,6% 75%,6% 25%)}
+li.step b{color:#fff}
+
+/* ---- help ---- */
+.help{padding:100px var(--edge) 60px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:40px}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;padding:20px 2px;font-weight:700;font-size:17px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:11px;height:11px;margin:5px 6px 0 0;border:solid var(--cyan);border-width:0 3px 3px 0;transform:rotate(45deg);transition:transform .2s}
+details[open] summary::after{transform:translateY(5px) rotate(225deg)}
+details p{padding:0 40px 24px 2px;color:var(--soft);max-width:62ch}
+code{font:13px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:#fff}
+footer{padding:34px var(--edge) 44px;font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-between}
+footer p:last-child{max-width:66ch}footer b{color:#fff}
+.dock{display:none}
+
+@media (prefers-reduced-motion:no-preference){
+.say>*{animation:in .7s cubic-bezier(.2,.8,.2,1) backwards}.say>:nth-child(2){animation-delay:.08s}.say>:nth-child(n+3){animation-delay:.16s}
+.rig .win{animation:win 1s cubic-bezier(.2,.8,.2,1) backwards .1s}.rig .handset{animation:in .9s cubic-bezier(.2,.8,.2,1) backwards .3s}
+@keyframes in{from{opacity:0;transform:translateY(26px)}}@keyframes win{from{opacity:0;transform:translateX(90px) rotateY(-30deg)}}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#rain{display:none}}
+
+@media (max-width:900px){
+.bar nav{display:none}
+.hero{grid-template-columns:minmax(0,1fr);min-height:0;padding:112px 20px 70px;gap:44px}
+.hero::before{background:linear-gradient(#06060fa6,#06060f8c 45%,#06060f4d 70%,#06060F)}
+.go .btn{flex:1 1 260px}
+.rig{margin:0 -10px 0 0}.rig .handset{left:-2%;bottom:-24%;width:76%}
+.rig{margin-bottom:12%}
+.city{padding-top:60px}
+.arrows{display:none}
+.scene{width:86vw;height:560px;min-height:0}
+.scene .words{left:22px;right:22px;bottom:24px;width:auto}
+.scene::after{content:"";position:absolute;inset:40% 0 0;z-index:1;background:linear-gradient(#08071900,#080719eb 62%)}
+.s-phone img{width:200px;top:26px}.s-phone .one{right:16px}.s-phone .two{right:auto;left:14px;top:60px}
+.s-bag img{width:calc(100% - 44px);height:auto;left:22px;right:auto;top:44px}
+.s-drive .rings{left:22px;right:22px;top:30px;width:calc(100% - 44px)}.s-drive .dash{left:22px;right:22px;top:120px;bottom:auto;width:calc(100% - 44px)}
+.s-cine .sun{display:block}
+.s-cine img{left:18px;right:18px;width:calc(100% - 36px);top:44px}.s-cine .legs{right:calc(50% - 80px);width:160px;top:150px;bottom:34%}
+.s-food .menu{right:50%;transform:translateX(50%);top:22px;height:352px}.s-food .sign{display:none}
+.roles{padding:60px 20px 80px}.roles h2{margin-bottom:28px}
+.roles div{grid-template-columns:1fr;gap:8px;padding:20px 0}
+.get{display:block}.get::before,.get::after{display:none}
+.get h2{padding:24px 20px}
+.side,.side+.side{padding:36px 20px 64px;background:linear-gradient(#0b2750,#081226)}
+.side.p{background:linear-gradient(#4a1268,#170823)}
+.pic{height:auto;margin-bottom:26px}.pic .win{max-height:none;width:100%}
+.side .btn{width:calc(100% - 12px)}
+.help{grid-template-columns:1fr;padding:70px 20px 40px;gap:26px}
+footer{padding-bottom:110px}
+.dock{display:block;position:fixed;z-index:30;left:0;right:0;bottom:0;padding:12px 24px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#06060f00,#06060ff2 40%);transform:translateY(110%);transition:transform .25s;visibility:hidden}
+.dock.on{transform:none;visibility:visible}
+.dock .btn{width:100%;min-height:56px}
+}
+@media (min-width:901px) and (max-height:760px){.hero{padding-top:92px;padding-bottom:80px}h1{font-size:clamp(46px,5.4vw,84px)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="droid" viewBox="0 0 24 24"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4483.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4483.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"/></symbol><symbol id="windows" viewBox="0 0 24 24"><path d="M1 1h10.500v10.500H1zM12.500 1H23v10.500H12.500zM1 12.500h10.500V23H1zM12.500 12.500H23V23H12.500z"/></symbol><symbol id="next" viewBox="0 0 24 24"><path d="M9.300 5.300 7.900 6.700l5.300 5.300-5.300 5.300 1.400 1.400 6.700-6.700z"/></symbol></svg>
+
+<header class="bar" id="bar">
+<a class="brand" href="#top"><img src="site/logo.webp" alt="" width="46" height="46"><span><b>Montreal</b>Global City Roleplay</span></a>
+<nav aria-label="Page"><a href="#city">The city</a><a href="#roles">Roles</a><a href="#download">Download</a><a href="#help">Help</a></nav>
+</header>
+
+<main id="top">
+<section class="hero" id="hero">
+<div class="sky" id="sky" aria-hidden="true"></div><canvas id="rain" aria-hidden="true"></canvas>
+<div class="say">
+<h1>Live another life in <em>Montreal</em></h1>
+<p>A Filipino GTA San Andreas roleplay server. Take a job, buy a house, open a business or join a faction, from your Android phone or your Windows PC.</p>
+<div class="go" id="go"><a class="btn" data-get="a" href="https://github.com/Astin03/montreal-mobile-files/releases/download/v1/MontrealRP-1.5.1.apk"><svg aria-hidden="true"><use href="#droid"/></svg>Download for Android</a><a class="btn alt" data-get="p" href="https://github.com/Astin03/montreal-mobile-files/releases/latest/download/MGCRP-Launcher.exe"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a></div>
+<p class="ver">Free. Android app <span data-v="a">1.5.1</span> (<span data-s="a">60 MB</span>), Windows launcher <span data-v="p">1.0.5</span> (<span data-s="p">6 MB</span>).</p>
+<p class="note" id="note" hidden></p>
+</div>
+<div class="rig" id="rig">
+<img class="win" src="site/launcher.webp" width="1180" height="720" alt="The launcher for Windows: Play button, server status and the players online">
+<div class="handset"><img src="site/app.webp" width="1400" height="641" alt="The Android app: server status, nickname, game data and the Play Now button"></div>
+</div>
+</section>
+
+<section class="city" id="city">
+<div class="head"><h2>Inside the city</h2><div class="arrows"><button class="btn alt" id="prev" aria-label="Previous"><svg aria-hidden="true" style="transform:scaleX(-1)"><use href="#next"/></svg></button><button class="btn alt" id="more" aria-label="Next"><svg aria-hidden="true"><use href="#next"/></svg></button></div></div>
+<ul class="reel" id="reel" tabindex="0" aria-label="What is in the game">
+<li class="scene s-phone"><img class="two" src="site/phone-cars.webp" width="540" height="1108" alt="The Vehicles app on the in-game phone"><img class="one" src="site/phone-chat.webp" width="540" height="1108" alt="Text messages on the in-game phone"><div class="words"><h3>Your whole life on one phone</h3><p>Text friends, send money, call your car, find a job on the GPS and take a selfie.</p></div></li>
+<li class="scene s-drive"><img class="rings" src="site/rings.webp" width="830" height="148" alt="Health, armor, hunger, thirst and other needs" loading="lazy"><img class="dash" src="site/dash.webp" width="792" height="408" alt="Speedometer with fuel, condition, battery, lights, belt and lock" loading="lazy"><div class="words"><h3>Watch the fuel, not only the road</h3><p>Cars run out of gas and break down. You get hungry and thirsty too.</p></div></li>
+<li class="scene s-bag"><img src="site/bag.webp" width="1000" height="821" alt="The inventory with pockets, weapons and the ground" loading="lazy"><div class="words"><h3>Drag it, drop it, hand it over</h3><p>Everything you carry has a weight and a place: pockets, backpack or the ground.</p></div></li>
+<li class="scene s-cine"><div class="sun"></div><div class="legs"></div><img src="site/drivein.webp" width="1004" height="418" alt="The neon sign of the Montreal Drive-In" loading="lazy"><div class="words"><h3>Movie night at Santa Maria Beach</h3><p>Park at the drive-in and everybody watches the same video together.</p></div></li>
+<li class="scene s-food"><img class="sign" src="site/viatin.webp" width="900" height="434" alt="The neon sign of the VIATIN restaurant" loading="lazy"><img class="menu" src="site/menu.webp" width="512" height="1024" alt="The menu of VIATIN with prices" loading="lazy"><div class="words"><h3>Burgers across from the police station</h3><p>Order at a kiosk in VIATIN, then eat there or take it out.</p></div></li>
+</ul>
+</section>
+
+<section class="roles" id="roles">
+<h2>Who will you be?</h2>
+<dl>
+<div style="--c:var(--cyan)"><dt>Earn it</dt><dd class="names"><span>Trucker</span> <span>Taxi driver</span> <span>Fisherman</span> <span>Miner</span> <span>Wheat farmer</span> <span>Butcher</span> <span>Tailor</span> <span>Craftsman</span> <span>Lawyer</span></dd></div>
+<div style="--c:var(--amber)"><dt>Serve the city</dt><dd class="names"><span>Police</span> <span>Sheriff</span> <span>Medic</span> <span>Government</span> <span>News</span> <span>Mechanic</span></dd></div>
+<div style="--c:var(--pink)"><dt>Own a piece of it</dt><dd class="names"><span>House</span> <span>Garage</span> <span>Land</span> <span>Business</span> <span>Gang</span> <span>Turf</span></dd></div>
+</dl>
+</section>
+
+<section class="get" id="download">
+<h2>Get in the game</h2>
+<div class="side a" id="android" style="--c:var(--cyan)">
+<div class="pic"><div class="handset"><img src="site/app.webp" width="1400" height="641" alt="" loading="lazy"></div></div>
+<h3 class="os"><svg aria-hidden="true" style="color:#3DDC84"><use href="#droid"/></svg>Android app</h3>
+<p class="meta">Version <span data-v="a">1.5.1</span>, <span data-s="a">60 MB</span>, for Android 8 or newer</p>
+<a class="btn" data-get="a" href="https://github.com/Astin03/montreal-mobile-files/releases/download/v1/MontrealRP-1.5.1.apk"><svg aria-hidden="true"><use href="#droid"/></svg>Download for Android</a>
+<ol>
+<li class="step"><span><b>Open the downloaded file.</b> If Android asks, allow your browser to install apps.</span></li>
+<li class="step"><span><b>Tap Download in the app</b> to get the game data (716 MB, use Wi-Fi).</span></li>
+<li class="step"><span><b>Enter your nickname</b>, like Juan_Dela_Cruz, then tap Play Now.</span></li>
+</ol>
+</div>
+<div class="side p" id="pc" style="--c:var(--pink)">
+<div class="pic"><img class="win" src="site/launcher.webp" width="1180" height="720" alt="" loading="lazy"></div>
+<h3 class="os"><svg aria-hidden="true" style="color:#4CC2FF"><use href="#windows"/></svg>Windows launcher</h3>
+<p class="meta">Version <span data-v="p">1.0.5</span>, <span data-s="p">6 MB</span>, for Windows 10 and 11</p>
+<a class="btn" data-get="p" href="https://github.com/Astin03/montreal-mobile-files/releases/latest/download/MGCRP-Launcher.exe"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a>
+<ol>
+<li class="step"><span><b>Have GTA San Andreas and SA-MP 0.3.7</b> installed on your PC.</span></li>
+<li class="step"><span><b>Open the launcher</b> and choose your GTA folder in Settings.</span></li>
+<li class="step"><span><b>Install Montreal Files</b> from the bottom bar for the phone, HUD and menus in the game (85 MB).</span></li>
+<li class="step"><span><b>Set your nickname</b> and press Play.</span></li>
+</ol>
+</div>
+</section>
+
+<section class="help" id="help">
+<h2>If something stops you</h2>
+<div>
+<details><summary>The download does not start on my phone</summary><p>Facebook, Messenger and TikTok open links in their own small browser, and that one often blocks app files. Tap the menu with three dots, choose "Open in Chrome" or "Open in browser", then download again.</p></details>
+<details><summary>Windows says "Windows protected your PC"</summary><p>The launcher does not have a paid signing certificate yet, so Windows shows this for new versions. If you got the file from this page, choose "More info", then "Run anyway".</p></details>
+<details><summary>I already have the app or the launcher</summary><p>You do not need to download it again. Open it and use the Update button when one shows. App 1.4.4 or older and launcher 1.0.2 or older have no Update button: download the new one here once.</p></details>
+<details><summary>Can I play on an iPhone?</summary><p>No. Montreal runs on Android and Windows only.</p></details>
+<details><summary>Check that a file is the real one (SHA-256)</summary><p>Android: <code data-h="a">4fd5decf9bd58b27edc84268c83e822c9b40ca5bba161ab77d15dbb87e14f2a8</code><br>Windows: <code data-h="p">b969b34e59de60c08eff5b9cdaa8cb1acc9aa0c4847028da60354447ea9e1965</code></p></details>
+</div>
+</section>
+</main>
+
+<footer>
+<p>Developed by <b>astin.ph</b></p>
+<p>The names and numbers in the pictures are examples. Montreal is a fan-made server and is not connected to Rockstar Games, Take-Two or SA-MP. Android is a trademark of Google LLC. Windows is a trademark of Microsoft.</p>
+</footer>
+<div class="dock" id="dock"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, all = function (s, f) { Array.prototype.forEach.call(document.querySelectorAll(s), f); };
+  var ua = navigator.userAgent, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+
+  // The visitor's own device comes first.
+  var go = $('go');
+  if (!android && !ios) {
+    go.insertBefore(go.lastElementChild, go.firstElementChild);
+    go.firstElementChild.classList.remove('alt'); go.lastElementChild.classList.add('alt');
+  }
+  function note(text, label, href) {
+    var n = $('note'); n.textContent = text; n.hidden = false;
+    if (href) { var a = document.createElement('a'); a.href = href; a.textContent = label; n.append(' ', a); }
+  }
+  if (ios) note('Montreal does not run on iPhone or iPad. Open this page on an Android phone or a Windows PC.');
+  else if (/FBAN|FBAV|FB_IAB|Messenger|Instagram|TikTok|musical_ly|BytedanceWebview|; wv\)/.test(ua)) {
+    if (android) note('You are inside another app, which can block the download.', 'Open in Chrome',
+      'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end');
+    else note('You are inside another app, which can block the download. Open this page in your browser.');
+  }
+
+  // Android: the download button stays in reach while reading.
+  if (android) { var d = go.firstElementChild.cloneNode(true); $('dock').append(d); }
+  // After a download starts, show how to install it.
+  all('.hero [data-get],.dock [data-get]', function (b) {
+    b.addEventListener('click', function () { setTimeout(function () { $(b.dataset.get === 'a' ? 'android' : 'pc').scrollIntoView(); }, 600); });
+  });
+
+  // Always the newest version: the same list the app and the launcher use for their Update button.
+  var base = 'https://github.com/Astin03/montreal-mobile-files/releases/download/';
+  function show(p, d, version) {
+    if (!d || String(d.url).indexOf(base) !== 0 || !version) return;
+    all('[data-get=' + p + ']', function (e) { e.href = d.url; });
+    all('[data-v=' + p + ']', function (e) { e.textContent = version; });
+    all('[data-s=' + p + ']', function (e) { e.textContent = Math.max(1, Math.round(d.size / 1e6)) + ' MB'; });
+    if (/^[0-9a-f]{64}$/i.test(d.sha256)) all('[data-h=' + p + ']', function (e) { e.textContent = d.sha256; });
+  }
+  fetch('https://raw.githubusercontent.com/Astin03/montreal-mobile-files/main/update.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (u) {
+    if (!u) return; show('a', u.android, u.android && u.android.versionName); show('p', u.pc, u.pc && u.pc.version);
+  }).catch(function () {});
+
+  // The reel: arrows for a mouse, a swipe on phones.
+  var reel = $('reel');
+  function step(n) { var w = reel.children[1].offsetLeft - reel.children[0].offsetLeft; reel.scrollBy({ left: n * w, behavior: calm ? 'auto' : 'smooth' }); }
+  $('prev').onclick = function () { step(-1); }; $('more').onclick = function () { step(1); };
+  function ends() { $('prev').disabled = reel.scrollLeft < 8; $('more').disabled = reel.scrollLeft > reel.scrollWidth - reel.clientWidth - 8; }
+  reel.addEventListener('scroll', ends, { passive: true }); ends();
+
+  // Light rain over the city. It stops when the first screen is out of view.
+  var seen = true, c = $('rain'), x = c.getContext('2d'), drops = [], last = 0, raf = 0;
+  function size() {
+    c.width = c.clientWidth; c.height = c.clientHeight; drops = [];
+    for (var i = Math.min(110, c.width / 12); i > 0; i--) drops.push([Math.random() * c.width * 1.2, Math.random() * c.height, 9 + Math.random() * 16, 0.5 + Math.random()]);
+  }
+  function rain(t) {
+    raf = requestAnimationFrame(rain);
+    if (t - last < 32) return;
+    var k = Math.min(3, (t - last) / 33); last = t;
+    x.clearRect(0, 0, c.width, c.height); x.lineWidth = 1;
+    [['#7fdcff55', 0], ['#d59bff4d', 1]].forEach(function (s) {
+      x.strokeStyle = s[0]; x.beginPath();
+      for (var i = s[1]; i < drops.length; i += 2) {
+        var d = drops[i]; x.moveTo(d[0], d[1]); x.lineTo(d[0] - d[2] * 0.22, d[1] + d[2]);
+        d[1] += (11 + d[3] * 9) * k; d[0] -= (11 + d[3] * 9) * 0.22 * k;
+        if (d[1] > c.height) { d[1] = -d[2]; d[0] = Math.random() * c.width * 1.2; }
+      }
+      x.stroke();
+    });
+  }
+  function weather() {
+    var on = seen && !document.hidden && !calm && !(navigator.connection && navigator.connection.saveData);
+    if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(rain); } else if (!on && raf) { cancelAnimationFrame(raf); raf = 0; }
+  }
+  size(); addEventListener('resize', size); document.addEventListener('visibilitychange', weather);
+
+  // The skyline moves a little with the mouse.
+  if (!calm && matchMedia('(hover:hover) and (min-width:901px)').matches) $('hero').addEventListener('pointermove', function (e) {
+    $('sky').style.transform = 'translate(' + (0.5 - e.clientX / innerWidth) * 22 + 'px,' + (0.5 - e.clientY / innerHeight) * 14 + 'px)';
+  }, { passive: true });
+
+  new IntersectionObserver(function (l) { seen = l[0].isIntersecting; weather(); }).observe($('hero'));
+  function top() { $('bar').classList.toggle('on', scrollY > 24); }
+  addEventListener('scroll', top, { passive: true }); top();
+  var out = { hero: true, download: false };
+  var io = new IntersectionObserver(function (l) { l.forEach(function (e) { out[e.target.id] = e.isIntersecting; }); $('dock').classList.toggle('on', !out.hero && !out.download); });
+  io.observe($('hero')); io.observe($('download'));
+  weather();
+})();
+</script>
+</body>
+</html>
