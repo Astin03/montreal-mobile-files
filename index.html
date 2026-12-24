@@ -199,7 +199,7 @@ footer{padding-bottom:110px}
 <div class="say">
 <h1>Live another life in <em>Montreal</em></h1>
 <p>A Filipino GTA San Andreas roleplay server. Take a job, buy a house, open a business or join a faction, from your Android phone or your Windows PC.</p>
-<div class="go" id="go"><a class="btn" data-get="a" href="https://github.com/Astin03/montreal-mobile-files/releases/download/v1/MontrealRP-1.5.3.apk"><svg aria-hidden="true"><use href="#droid"/></svg>Download for Android</a><a class="btn alt" data-get="p" href="https://github.com/Astin03/montreal-mobile-files/releases/download/v1/MGCRP-Launcher-1.0.7.exe"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a></div>
+<div class="go" id="go"><a class="btn" data-get="a" href="https://github.com/Astin03/montreal-mobile-files/releases/download/v1/MontrealRP-1.5.3.apk"><svg aria-hidden="true"><use href="#droid"/></svg>Download for Android</a><a class="btn alt" data-get="p" href="https://github.com/Astin03/montreal-mobile-files/releases/latest/download/MGCRP-Launcher.exe"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a></div>
 <p class="ver">Free. Android app <span data-v="a">1.5.3</span> (<span data-s="a">60 MB</span>), Windows launcher <span data-v="p">1.0.7</span> (<span data-s="p">6 MB</span>).</p>
 <p class="note" id="note" hidden></p>
 </div>
@@ -246,11 +246,12 @@ footer{padding-bottom:110px}
 <div class="pic"><img class="win" src="site/launcher.webp" width="1180" height="720" alt="" loading="lazy"></div>
 <h3 class="os"><svg aria-hidden="true" style="color:#4CC2FF"><use href="#windows"/></svg>Windows launcher</h3>
 <p class="meta">Version <span data-v="p">1.0.7</span>, <span data-s="p">6 MB</span>, for Windows 10 and 11</p>
-<a class="btn" data-get="p" href="https://github.com/Astin03/montreal-mobile-files/releases/download/v1/MGCRP-Launcher-1.0.7.exe"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a>
+<a class="btn" data-get="p" href="https://github.com/Astin03/montreal-mobile-files/releases/latest/download/MGCRP-Launcher.exe"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a>
 <ol>
 <li class="step"><span><b>Have GTA San Andreas and SA-MP 0.3.7</b> installed on your PC.</span></li>
 <li class="step"><span><b>Open the launcher</b> and choose your GTA folder in Settings.</span></li>
 <li class="step"><span><b>Install Montreal Files</b> from the bottom bar for the phone, HUD and menus in the game (85 MB).</span></li>
+<li class="step"><span><b>Install Voice Chat</b> the same way to talk to players near you (2 MB). Hold B in the game to talk.</span></li>
 <li class="step"><span><b>Set your nickname</b> and press Play.</span></li>
 </ol>
 </div>
@@ -306,15 +307,8 @@ footer{padding-bottom:110px}
 
   // Always the newest version: the same list the app and the launcher use for their Update button.
   var base = 'https://github.com/Astin03/montreal-mobile-files/releases/download/';
-  // True when version a is older than b. The page never goes back to an older version than its own.
-  function older(a, b) {
-    a = String(a).split('.'); b = String(b).split('.');
-    for (var i = 0; i < 3; i++) { var n = (+a[i] || 0) - (+b[i] || 0); if (n) return n < 0; }
-    return false;
-  }
   function show(p, d, version) {
     if (!d || String(d.url).indexOf(base) !== 0 || !version) return;
-    if (older(version, document.querySelector('[data-v=' + p + ']').textContent)) return;
     all('[data-get=' + p + ']', function (e) { e.href = d.url; });
     all('[data-v=' + p + ']', function (e) { e.textContent = version; });
     all('[data-s=' + p + ']', function (e) { e.textContent = Math.max(1, Math.round(d.size / 1e6)) + ' MB'; });
